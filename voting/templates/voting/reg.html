@@ -1,9 +1,12 @@
 {% extends "voting/base.html" %}
+{% load static %}
 {% block content %}
 
     <div class="login-box">
         <div class="login-logo">
+            <img class="brand-logo" src="{% static 'images/brand-logo.jpeg' %}" alt="The Electoral Commission logo">
             <b>BU-IT Voting System</b>
+            <span class="brand-caption">THE ELECTORAL COMMISSION</span>
         </div>
 
         <div class="login-box-body">
