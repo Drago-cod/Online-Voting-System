@@ -5,6 +5,7 @@ urlpatterns = [
     path('', views.index),
     path('ballot/fetch/', views.fetch_ballot, name='fetch_ballot'),
     path('dashboard/', views.dashboard, name='voterDashboard'),
+    path('documents/upload/', views.upload_student_documents, name='uploadStudentDocuments'),
     path('verify/', views.verify, name='voterVerify'),
     path('verify/otp', views.verify_otp, name='verify_otp'),
     path('otp/resend/', views.resend_otp, name='resend_otp'),

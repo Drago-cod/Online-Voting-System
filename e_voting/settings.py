@@ -140,6 +140,8 @@ STATIC_URL = '/static/'
 MEDIA_URL = '/media/'
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+PRIVATE_MEDIA_ROOT = os.environ.get(
+    'PRIVATE_MEDIA_ROOT', os.path.join(BASE_DIR, 'private_media'))
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static')
 ]

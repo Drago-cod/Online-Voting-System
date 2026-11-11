@@ -1,11 +1,14 @@
-from django.shortcuts import render, reverse, redirect
+from django.shortcuts import render, reverse, redirect, get_object_or_404
 from voting.models import Voter, Position, Candidate, Votes
 from account.models import CustomUser
 from account.forms import CustomUserForm
 from voting.forms import *
 from django.contrib import messages
-from django.http import JsonResponse, HttpResponse
+from django.contrib.auth.decorators import user_passes_test
+from django.http import JsonResponse, HttpResponse, FileResponse, Http404
 from django.conf import settings
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 import json  # Not used
 from django_renderpdf.views import PDFView
 
@@ -124,9 +127,9 @@ def dashboard(request):
 
 
 def voters(request):
-    voters = Voter.objects.all()
+    voters = Voter.objects.select_related('admin').all()
     userForm = CustomUserForm(request.POST or None)
-    voterForm = VoterForm(request.POST or None)
+    voterForm = VoterForm(request.POST or None, request.FILES or None)
     context = {
         'form1': userForm,
         'form2': voterForm,
@@ -144,6 +147,77 @@ def voters(request):
         else:
             messages.error(request, "Form validation failed")
     return render(request, "admin/voters.html", context)
+
+
+def _is_election_admin(user):
+    return user.is_authenticated and user.user_type == '1'
+
+
+@user_passes_test(_is_election_admin)
+def student_verifications(request):
+    voters = Voter.objects.exclude(
+        verification_status=Voter.VERIFICATION_APPROVED
+    ).select_related('admin').order_by('verification_status', 'admin__last_name')
+    return render(request, 'admin/student_verifications.html', {
+        'voters': voters,
+        'page_title': 'Student Document Verification',
+    })
+
+
+@user_passes_test(_is_election_admin)
+def student_verification_document(request, voter_id, document_type):
+    document_fields = {
+        'registration-card': 'registration_card',
+        'student-id': 'student_id_document',
+    }
+    field_name = document_fields.get(document_type)
+    if field_name is None:
+        raise Http404
+
+    voter = get_object_or_404(Voter, pk=voter_id)
+    document = getattr(voter, field_name)
+    if not document or not document.storage.exists(document.name):
+        raise Http404
+
+    return FileResponse(
+        document.open('rb'),
+        as_attachment=True,
+        filename=document.name.rsplit('/', 1)[-1],
+        content_type='application/octet-stream',
+    )
+
+
+@user_passes_test(_is_election_admin)
+@require_POST
+def review_student_verification(request, voter_id):
+    voter = get_object_or_404(Voter, pk=voter_id)
+    action = request.POST.get('action')
+    if action not in ('approve', 'reject'):
+        messages.error(request, 'Choose whether to approve or reject the documents.')
+        return redirect('studentVerifications')
+
+    if action == 'approve':
+        documents = (voter.registration_card, voter.student_id_document)
+        if not all(document and document.storage.exists(document.name) for document in documents):
+            messages.error(request, 'Both student documents must be uploaded before approval.')
+            return redirect('studentVerifications')
+        voter.verification_status = Voter.VERIFICATION_APPROVED
+        voter.verification_note = ''
+        messages.success(request, 'Student documents approved. The voter can now continue to OTP verification.')
+    else:
+        voter.verification_status = Voter.VERIFICATION_REJECTED
+        voter.verification_note = request.POST.get('verification_note', '').strip()
+        messages.success(request, 'Documents rejected. The voter must upload both documents again.')
+
+    voter.verification_reviewed_at = timezone.now()
+    voter.verification_reviewed_by = request.user
+    voter.save(update_fields=[
+        'verification_status',
+        'verification_note',
+        'verification_reviewed_at',
+        'verification_reviewed_by',
+    ])
+    return redirect('studentVerifications')
 
 
 def view_voter_by_id(request):
@@ -184,7 +258,8 @@ def updateVoter(request):
     try:
         instance = Voter.objects.get(id=request.POST.get('id'))
         user = CustomUserForm(request.POST or None, instance=instance.admin)
-        voter = VoterForm(request.POST or None, instance=instance)
+        voter = VoterForm(
+            request.POST or None, request.FILES or None, instance=instance)
         user.save()
         voter.save()
         messages.success(request, "Voter's bio updated")

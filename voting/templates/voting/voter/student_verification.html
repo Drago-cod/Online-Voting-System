@@ -1,0 +1,46 @@
+{% extends 'root.html' %}
+{% block content %}
+<section class="content">
+  <div class="row">
+    <div class="col-md-8 col-md-offset-2">
+      <div class="box box-primary">
+        <div class="box-header with-border">
+          <h3 class="box-title">Student eligibility review</h3>
+        </div>
+        <div class="box-body">
+          {% if voter.verification_status == 'pending' %}
+            <div class="alert alert-warning">
+              Your current registration card and student ID have been submitted.
+              An administrator must review and approve them before you can vote.
+            </div>
+          {% elif voter.verification_status == 'rejected' %}
+            <div class="alert alert-danger">
+              Your documents were not approved.
+              {% if voter.verification_note %}
+                <p><strong>Review note:</strong> {{ voter.verification_note }}</p>
+              {% endif %}
+              Upload both documents again to request another review.
+            </div>
+            <form method="post" enctype="multipart/form-data" action="{% url 'uploadStudentDocuments' %}">
+              {% csrf_token %}
+              {% for field in documents_form %}
+                <div class="form-group">
+                  {{ field.label_tag }}
+                  {{ field }}
+                  {% for error in field.errors %}
+                    <p class="text-danger">{{ error }}</p>
+                  {% endfor %}
+                  {% if field.help_text %}
+                    <p class="help-block">{{ field.help_text }}</p>
+                  {% endif %}
+                </div>
+              {% endfor %}
+              <button type="submit" class="btn btn-primary">Resubmit documents</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock content %}

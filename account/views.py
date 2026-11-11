@@ -33,7 +33,7 @@ def account_login(request):
 
 def account_register(request):
     userForm = CustomUserForm(request.POST or None)
-    voterForm = VoterForm(request.POST or None)
+    voterForm = VoterForm(request.POST or None, request.FILES or None)
     context = {
         'form1': userForm,
         'form2': voterForm

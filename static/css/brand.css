@@ -9,8 +9,33 @@
   background: linear-gradient(135deg, #171717 0%, #302a19 52%, #8f7010 100%);
 }
 
+@keyframes brand-entrance {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brand-logo-entrance {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .login-box {
   width: 380px;
+  animation: brand-entrance 550ms ease-out both;
 }
 
 .login-logo {
@@ -18,6 +43,7 @@
   color: #fff;
   font-size: 30px;
   line-height: 1.2;
+  animation: brand-entrance 550ms ease-out both;
 }
 
 .login-logo .brand-logo {
@@ -29,6 +55,7 @@
   border: 4px solid var(--brand-yellow);
   border-radius: 50%;
   background: #fff;
+  animation: brand-logo-entrance 650ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
 }
 
 .login-logo .brand-caption {
@@ -44,11 +71,21 @@
   border-top: 4px solid var(--brand-red);
   border-radius: 3px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  animation: brand-entrance 600ms 100ms ease-out both;
 }
 
 .login-box-body .form-control:focus {
   border-color: var(--brand-yellow);
   box-shadow: 0 0 0 2px rgba(242, 195, 22, 0.18);
+}
+
+.login-box-body .form-control,
+.login-box-body .btn {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.login-box-body .btn:hover {
+  transform: translateY(-2px);
 }
 
 .btn-primary,
@@ -181,8 +218,46 @@ a:focus {
   background-color: var(--brand-red) !important;
 }
 
+.content-header,
+.content > .row > [class*="col-"] > .small-box,
+.content > .row > [class*="col-"] > .box {
+  animation: brand-entrance 450ms ease-out both;
+}
+
+.content > .row > [class*="col-"]:nth-child(2) > .small-box,
+.content > .row > [class*="col-"]:nth-child(2) > .box {
+  animation-delay: 70ms;
+}
+
+.content > .row > [class*="col-"]:nth-child(3) > .small-box,
+.content > .row > [class*="col-"]:nth-child(3) > .box {
+  animation-delay: 140ms;
+}
+
+.content > .row > [class*="col-"]:nth-child(4) > .small-box,
+.content > .row > [class*="col-"]:nth-child(4) > .box {
+  animation-delay: 210ms;
+}
+
+.skin-blue .sidebar-menu > li > a,
+.skin-blue .main-header .navbar .sidebar-toggle,
+.skin-blue .main-header .navbar .nav > li > a {
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
 @media (max-width: 480px) {
   .login-box {
     width: 90%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

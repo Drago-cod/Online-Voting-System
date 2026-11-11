@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.utils.text import slugify
 from django.contrib import messages
 from django.conf import settings
+from .forms import StudentDocumentsForm
 from django.http import JsonResponse
 import requests
 import json
@@ -104,8 +105,18 @@ def generate_otp():
 
 def dashboard(request):
     user = request.user
+    voter = user.voter
+    if voter.verification_status != Voter.VERIFICATION_APPROVED:
+        context = {
+            'page_title': 'Student Document Verification',
+            'voter': voter,
+            'documents_form': StudentDocumentsForm(instance=voter)
+            if voter.verification_status == Voter.VERIFICATION_REJECTED else None,
+        }
+        return render(request, "voting/voter/student_verification.html", context)
+
     # * Check if this voter has been verified
-    if user.voter.otp is None or user.voter.verified == False:
+    if voter.otp is None or voter.verified == False:
         if not settings.SEND_OTP:
             # Bypass
             msg = bypass_otp()
@@ -124,7 +135,37 @@ def dashboard(request):
             return redirect(reverse('show_ballot'))
 
 
+def upload_student_documents(request):
+    voter = request.user.voter
+    if voter.verification_status != Voter.VERIFICATION_REJECTED:
+        messages.error(request, 'You can upload replacement documents only after a rejection.')
+        return redirect(reverse('voterDashboard'))
+    if request.method != 'POST':
+        return redirect(reverse('voterDashboard'))
+
+    form = StudentDocumentsForm(
+        request.POST, request.FILES, instance=voter)
+    if form.is_valid():
+        voter = form.save(commit=False)
+        voter.verification_status = Voter.VERIFICATION_PENDING
+        voter.verification_note = ''
+        voter.verification_reviewed_at = None
+        voter.verification_reviewed_by = None
+        voter.save()
+        messages.success(request, 'Documents uploaded. Your voter eligibility is pending admin review.')
+        return redirect(reverse('voterDashboard'))
+
+    context = {
+        'page_title': 'Student Document Verification',
+        'voter': voter,
+        'documents_form': form,
+    }
+    return render(request, "voting/voter/student_verification.html", context)
+
+
 def verify(request):
+    if request.user.voter.verification_status != Voter.VERIFICATION_APPROVED:
+        return redirect(reverse('voterDashboard'))
     context = {
         'page_title': 'OTP Verification'
     }
@@ -139,6 +180,11 @@ def resend_otp(request):
     """
     user = request.user
     voter = user.voter
+    if voter.verification_status != Voter.VERIFICATION_APPROVED:
+        return JsonResponse({
+            "data": "Your student documents must be approved before OTP verification.",
+            "error": True,
+        }, status=403)
     error = False
     if settings.SEND_OTP:
         if voter.otp_sent >= 3:
@@ -211,6 +257,9 @@ def send_sms(phone_number, msg):
 
 
 def verify_otp(request):
+    if request.user.voter.verification_status != Voter.VERIFICATION_APPROVED:
+        messages.error(request, 'Your student documents must be approved before voting.')
+        return redirect(reverse('voterDashboard'))
     error = True
     if request.method != 'POST':
         messages.error(request, "Access Denied")
@@ -236,7 +285,11 @@ def verify_otp(request):
 
 
 def show_ballot(request):
-    if request.user.voter.voted:
+    voter = request.user.voter
+    if voter.verification_status != Voter.VERIFICATION_APPROVED:
+        messages.error(request, 'Your student documents must be approved before voting.')
+        return redirect(reverse('voterDashboard'))
+    if voter.voted:
         messages.error(request, "You have voted already")
         return redirect(reverse('voterDashboard'))
     ballot = generate_ballot(display_controls=False)
@@ -247,6 +300,12 @@ def show_ballot(request):
 
 
 def preview_vote(request):
+    if request.user.voter.verification_status != Voter.VERIFICATION_APPROVED:
+        return JsonResponse({
+            'error': True,
+            'message': ['Your student documents must be approved before voting.'],
+            'list': '',
+        }, status=403)
     if request.method != 'POST':
         error = True
         response = "Please browse the system properly"
@@ -322,6 +381,9 @@ def preview_vote(request):
 
 
 def submit_ballot(request):
+    if request.user.voter.verification_status != Voter.VERIFICATION_APPROVED:
+        messages.error(request, 'Your student documents must be approved before voting.')
+        return redirect(reverse('voterDashboard'))
     if request.method != 'POST':
         messages.error(request, "Please, browse the system properly")
         return redirect(reverse('show_ballot'))

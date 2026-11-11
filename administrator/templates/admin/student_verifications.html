@@ -1,0 +1,78 @@
+{% extends 'root.html' %}
+{% block content %}
+<section class="content">
+  <div class="row">
+    <div class="col-xs-12">
+      <div class="box">
+        <div class="box-header with-border">
+          <h3 class="box-title">Pending and rejected student documents</h3>
+        </div>
+        <div class="box-body table-responsive">
+          <table class="table table-bordered table-hover">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Registration card</th>
+                <th>Student ID</th>
+                <th>Review</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for voter in voters %}
+                <tr>
+                  <td>{{ voter.admin.first_name }} {{ voter.admin.last_name }}</td>
+                  <td>{{ voter.admin.email }}</td>
+                  <td>{{ voter.phone }}</td>
+                  <td>{{ voter.get_verification_status_display }}</td>
+                  <td>
+                    {% if voter.registration_card %}
+                      <a href="{% url 'studentVerificationDocument' voter.id 'registration-card' %}">Download card</a>
+                    {% else %}
+                      Not uploaded
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if voter.student_id_document %}
+                      <a href="{% url 'studentVerificationDocument' voter.id 'student-id' %}">Download student ID</a>
+                    {% else %}
+                      Not uploaded
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if voter.verification_status == 'pending' %}
+                      <form method="post" action="{% url 'reviewStudentVerification' voter.id %}">
+                        {% csrf_token %}
+                        <div class="form-group">
+                          <input type="text" name="verification_note" class="form-control"
+                                 placeholder="Reason if rejecting">
+                        </div>
+                        <button type="submit" name="action" value="approve" class="btn btn-success btn-sm">
+                          Approve
+                        </button>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">
+                          Reject
+                        </button>
+                      </form>
+                    {% else %}
+                      {% if voter.verification_note %}
+                        {{ voter.verification_note }}
+                      {% endif %}
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="7">There are no student documents waiting for review.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock content %}

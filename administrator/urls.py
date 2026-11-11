@@ -6,6 +6,11 @@ urlpatterns = [
     path('', views.dashboard, name="adminDashboard"),
     # * Voters
     path('voters', views.voters, name="adminViewVoters"),
+    path('voters/verifications/', views.student_verifications, name='studentVerifications'),
+    path('voters/verifications/<int:voter_id>/review/',
+         views.review_student_verification, name='reviewStudentVerification'),
+    path('voters/verifications/<int:voter_id>/<str:document_type>/',
+         views.student_verification_document, name='studentVerificationDocument'),
     path('voters/view', views.view_voter_by_id, name="viewVoter"),
     path('voters/delete', views.deleteVoter, name='deleteVoter'),
     path('voters/update', views.updateVoter, name="updateVoter"),
