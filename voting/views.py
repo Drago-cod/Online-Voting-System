@@ -106,12 +106,20 @@ def generate_otp():
 def dashboard(request):
     user = request.user
     voter = user.voter
+    documents_submitted = bool(
+        voter.registration_card and voter.student_id_document)
     if voter.verification_status != Voter.VERIFICATION_APPROVED:
         context = {
             'page_title': 'Student Document Verification',
             'voter': voter,
+            'documents_submitted': documents_submitted,
+            'can_upload_documents': (
+                voter.verification_status == Voter.VERIFICATION_REJECTED
+                or not documents_submitted
+            ),
             'documents_form': StudentDocumentsForm(instance=voter)
-            if voter.verification_status == Voter.VERIFICATION_REJECTED else None,
+            if voter.verification_status == Voter.VERIFICATION_REJECTED
+            or not documents_submitted else None,
         }
         return render(request, "voting/voter/student_verification.html", context)
 
@@ -137,8 +145,13 @@ def dashboard(request):
 
 def upload_student_documents(request):
     voter = request.user.voter
-    if voter.verification_status != Voter.VERIFICATION_REJECTED:
-        messages.error(request, 'You can upload replacement documents only after a rejection.')
+    can_upload = (
+        voter.verification_status == Voter.VERIFICATION_REJECTED
+        or not voter.registration_card
+        or not voter.student_id_document
+    )
+    if not can_upload:
+        messages.error(request, 'You can replace documents only after a rejection.')
         return redirect(reverse('voterDashboard'))
     if request.method != 'POST':
         return redirect(reverse('voterDashboard'))

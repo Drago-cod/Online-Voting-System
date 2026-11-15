@@ -5,7 +5,7 @@
     <div class="login-box">
         <div class="login-logo">
             <img class="brand-logo" src="{% static 'images/brand-logo.jpeg' %}" alt="The Electoral Commission logo">
-            <b>BU-IT Voting System</b>
+            <b> Voting System</b>
             <span class="brand-caption">THE ELECTORAL COMMISSION</span>
         </div>
 
@@ -21,6 +21,7 @@
                         <span class="text-danger">{{field.errors}}</span>
                         {{field.label_tag}}
                         {{field}}
+                        {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
                     </div>
                     {% endfor %}
 
@@ -29,12 +30,14 @@
                         <span class="text-danger">{{field.errors}}</span>
                         {{field.label_tag}}
                         {{field}}
+                        {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
                     </div>
                     {% endfor %}
 
 
                
 
+                    <p class="help-block">Your documents are stored privately and can only be reviewed by election administrators.</p>
                     <div class="row">
                         <div class="col-xs-6">
                             <button type="submit" class="btn btn-primary btn-block btn-flat" name="login"><i
@@ -71,6 +74,7 @@
                             {{field.errors}}
                             {{field.label_tag}}
                             {{field}}
+                            {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
                         </div>
                         {% endfor %}
 
@@ -79,6 +83,7 @@
                             {{field.errors}}
                             {{field.label_tag}}
                             {{field}}
+                            {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
                         </div>
                         {% endfor %}
 

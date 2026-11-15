@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.http import JsonResponse, HttpResponse, FileResponse, Http404
 from django.conf import settings
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 import json  # Not used
 from django_renderpdf.views import PDFView
 
@@ -165,6 +165,7 @@ def student_verifications(request):
 
 
 @user_passes_test(_is_election_admin)
+@require_GET
 def student_verification_document(request, voter_id, document_type):
     document_fields = {
         'registration-card': 'registration_card',
@@ -255,16 +256,29 @@ def view_position_by_id(request):
 def updateVoter(request):
     if request.method != 'POST':
         messages.error(request, "Access Denied")
+        return redirect(reverse('adminViewVoters'))
+
     try:
         instance = Voter.objects.get(id=request.POST.get('id'))
-        user = CustomUserForm(request.POST or None, instance=instance.admin)
-        voter = VoterForm(
-            request.POST or None, request.FILES or None, instance=instance)
-        user.save()
+    except Voter.DoesNotExist:
+        messages.error(request, "Voter not found")
+        return redirect(reverse('adminViewVoters'))
+
+    user_form = CustomUserForm(request.POST, instance=instance.admin)
+    voter_form = VoterForm(
+        request.POST, request.FILES or None, instance=instance)
+    if user_form.is_valid() and voter_form.is_valid():
+        user_form.save()
+        voter = voter_form.save(commit=False)
+        if 'registration_card' in request.FILES or 'student_id_document' in request.FILES:
+            voter.verification_status = Voter.VERIFICATION_PENDING
+            voter.verification_note = ''
+            voter.verification_reviewed_at = None
+            voter.verification_reviewed_by = None
         voter.save()
         messages.success(request, "Voter's bio updated")
-    except:
-        messages.error(request, "Access To This Resource Denied")
+    else:
+        messages.error(request, "Voter details failed validation")
 
     return redirect(reverse('adminViewVoters'))
 

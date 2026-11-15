@@ -10,7 +10,11 @@
         <div class="box-body">
           {% if voter.verification_status == 'pending' %}
             <div class="alert alert-warning">
-              Your current registration card and student ID have been submitted.
+              {% if not documents_submitted %}
+                Upload your current registration card and student ID to request review.
+              {% else %}
+                Your current registration card and student ID have been submitted.
+              {% endif %}
               An administrator must review and approve them before you can vote.
             </div>
           {% elif voter.verification_status == 'rejected' %}
@@ -21,6 +25,8 @@
               {% endif %}
               Upload both documents again to request another review.
             </div>
+          {% endif %}
+          {% if can_upload_documents %}
             <form method="post" enctype="multipart/form-data" action="{% url 'uploadStudentDocuments' %}">
               {% csrf_token %}
               {% for field in documents_form %}

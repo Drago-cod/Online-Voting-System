@@ -52,6 +52,14 @@
         $('ul.treeview-menu a').filter(function() {
             return this.href == url;
         }).parentsUntil(".sidebar-menu > .treeview-menu").addClass('active');
+
+        $(document).on('click', function(event) {
+          if (window.innerWidth <= 767
+              && document.body.classList.contains('sidebar-open')
+              && !$(event.target).closest('.main-sidebar, .sidebar-toggle').length) {
+            $('[data-toggle="push-menu"]').pushMenu('toggle');
+          }
+        });
       
       });
       </script>

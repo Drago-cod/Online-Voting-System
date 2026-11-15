@@ -43,7 +43,7 @@
                   </td>
                   <td>
                     {% if voter.verification_status == 'pending' %}
-                      <form method="post" action="{% url 'reviewStudentVerification' voter.id %}">
+                      <form class="verification-review-form" method="post" action="{% url 'reviewStudentVerification' voter.id %}">
                         {% csrf_token %}
                         <div class="form-group">
                           <input type="text" name="verification_note" class="form-control"
