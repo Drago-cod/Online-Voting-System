@@ -1,4 +1,5 @@
 from django.shortcuts import render, reverse, redirect, get_object_or_404
+from django.db.models import Count
 from voting.models import Voter, Position, Candidate, Votes
 from account.models import CustomUser
 from account.forms import CustomUserForm
@@ -92,36 +93,195 @@ class PrintView(PDFView):
         return context
 
 
+def _format_position_title(name):
+    cleaned = (name or '').replace('-', ' ').replace('_', ' ')
+    return ' '.join(word.capitalize() for word in cleaned.split())
+
+
+def _format_percentage(value):
+    rounded = round(value, 1)
+    if float(rounded).is_integer():
+        return int(rounded)
+    return rounded
+
+
+def _initials(name):
+    parts = [part for part in (name or '').strip().split() if part]
+    if not parts:
+        return 'NA'
+    if len(parts) == 1:
+        return parts[0][:2].upper()
+    return (parts[0][0] + parts[-1][0]).upper()
+
+
 def dashboard(request):
     positions = Position.objects.all().order_by('priority')
-    candidates = Candidate.objects.all()
-    voters = Voter.objects.all()
-    voted_voters = Voter.objects.filter(voted=1)
-    list_of_candidates = []
-    votes_count = []
+    candidates = Candidate.objects.select_related('position').all()
+    voters = Voter.objects.select_related('admin').all()
+    voted_voters = voters.filter(voted=True)
+
+    position_count = positions.count()
+    candidate_count = candidates.count()
+    voters_count = voters.count()
+    voted_voters_count = voted_voters.count()
+    remaining_voters_count = max(voters_count - voted_voters_count, 0)
+    turnout_percentage = (
+        _format_percentage((voted_voters_count / voters_count) * 100)
+        if voters_count > 0 else 0
+    )
+    pending_verifications_count = voters.exclude(
+        verification_status=Voter.VERIFICATION_APPROVED
+    ).count()
+
+    vote_counts_by_candidate = dict(
+        Votes.objects.values_list('candidate_id').annotate(total=Count('id'))
+    )
+    vote_counts_by_voter = dict(
+        Votes.objects.values_list('voter_id').annotate(total=Count('id'))
+    )
+
+    candidates_by_position = {}
+    for candidate in candidates:
+        candidates_by_position.setdefault(candidate.position_id, []).append(candidate)
+
     chart_data = {}
+    tally_cards = []
 
     for position in positions:
+        pos_candidates = candidates_by_position.get(position.id, [])
         list_of_candidates = []
         votes_count = []
-        for candidate in Candidate.objects.filter(position=position):
+        candidate_rows = []
+
+        for candidate in pos_candidates:
+            votes = vote_counts_by_candidate.get(candidate.id, 0)
             list_of_candidates.append(candidate.fullname)
-            votes = Votes.objects.filter(candidate=candidate).count()
             votes_count.append(votes)
+            candidate_rows.append({
+                'id': candidate.id,
+                'fullname': candidate.fullname,
+                'initials': _initials(candidate.fullname),
+                'photo_url': candidate.photo.url if candidate.photo else '',
+                'votes': votes,
+            })
+
+        total_votes = sum(votes_count)
+        max_votes = max(votes_count) if votes_count else 0
+        for row in candidate_rows:
+            raw_pct = (row['votes'] / total_votes) * 100 if total_votes > 0 else 0
+            row['percentage'] = _format_percentage(raw_pct)
+            row['bar_width'] = round(raw_pct, 2)
+            row['is_leader'] = row['votes'] > 0 and row['votes'] == max_votes
+
+        candidate_rows.sort(key=lambda item: (-item['votes'], item['fullname'].lower()))
+
         chart_data[position] = {
             'candidates': list_of_candidates,
             'votes': votes_count,
             'pos_id': position.id
         }
+        tally_cards.append({
+            'id': position.id,
+            'name': position.name,
+            'display_name': _format_position_title(position.name),
+            'max_vote': position.max_vote,
+            'total_votes': total_votes,
+            'candidates': candidate_rows,
+        })
+
+    audit_entries = []
+    for admin_user in CustomUser.objects.filter(
+        user_type='1', last_login__isnull=False
+    ).order_by('-last_login')[:2]:
+        full_name = f"{admin_user.last_name} {admin_user.first_name}".strip() or admin_user.email
+        audit_entries.append((
+            admin_user.last_login,
+            {
+                'event': 'Admin Session Authenticated',
+                'detail': 'Dashboard access granted',
+                'actor': full_name,
+                'identifier': admin_user.email,
+                'timestamp': admin_user.last_login,
+                'status': 'Verified',
+                'tone': 'emerald',
+                'icon': 'shield-check',
+            },
+        ))
+
+    for voter in voters:
+        voter_name = f"{voter.admin.first_name} {voter.admin.last_name}".strip() or voter.admin.email
+        voter_code = f"VOT-{voter.id:03d}"
+        if voter.voted:
+            ballot_count = vote_counts_by_voter.get(voter.id, 0)
+            vote_ts = voter.admin.last_login or voter.admin.updated_at or voter.admin.created_at
+            audit_entries.append((
+                vote_ts,
+                {
+                    'event': 'Ballot Cast',
+                    'detail': f"{ballot_count} {'position' if ballot_count == 1 else 'positions'} recorded",
+                    'actor': voter_name,
+                    'identifier': voter_code,
+                    'timestamp': vote_ts,
+                    'status': 'Recorded',
+                    'tone': 'gold',
+                    'icon': 'vote',
+                },
+            ))
+        if voter.verification_reviewed_at:
+            approved = voter.verification_status == Voter.VERIFICATION_APPROVED
+            audit_entries.append((
+                voter.verification_reviewed_at,
+                {
+                    'event': 'Student ID Approved' if approved else 'Student ID Rejected',
+                    'detail': 'Eligibility review completed',
+                    'actor': voter_name,
+                    'identifier': voter_code,
+                    'timestamp': voter.verification_reviewed_at,
+                    'status': 'Approved' if approved else 'Rejected',
+                    'tone': 'emerald' if approved else 'red',
+                    'icon': 'badge-check' if approved else 'shield-alert',
+                },
+            ))
+        elif voter.verification_status == Voter.VERIFICATION_PENDING:
+            pending_ts = voter.admin.updated_at or voter.admin.created_at
+            audit_entries.append((
+                pending_ts,
+                {
+                    'event': 'Verification Queued',
+                    'detail': 'Awaiting admin document review',
+                    'actor': voter_name,
+                    'identifier': voter_code,
+                    'timestamp': pending_ts,
+                    'status': 'Pending',
+                    'tone': 'amber',
+                    'icon': 'clock',
+                },
+            ))
+
+    audit_entries.sort(key=lambda item: item[0], reverse=True)
+    audit_logs = [entry for _, entry in audit_entries[:5]]
+
+    admin_name = (
+        f"{request.user.last_name} {request.user.first_name}".strip()
+        if request.user.is_authenticated else "System Administrator"
+    ) or "System Administrator"
 
     context = {
-        'position_count': positions.count(),
-        'candidate_count': candidates.count(),
-        'voters_count': voters.count(),
-        'voted_voters_count': voted_voters.count(),
+        'position_count': position_count,
+        'candidate_count': candidate_count,
+        'voters_count': voters_count,
+        'voted_voters_count': voted_voters_count,
+        'remaining_voters_count': remaining_voters_count,
+        'turnout_percentage': turnout_percentage,
+        'pending_verifications_count': pending_verifications_count,
+        'total_ballots_cast': Votes.objects.count(),
         'positions': positions,
         'chart_data': chart_data,
-        'page_title': "Dashboard"
+        'tally_cards': tally_cards,
+        'audit_logs': audit_logs,
+        'admin_name': admin_name,
+        'admin_initials': _initials(admin_name),
+        'page_title': "Dashboard",
     }
     return render(request, "admin/home.html", context)
 
