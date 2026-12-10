@@ -4,36 +4,85 @@
 <div class="mx-auto max-w-2xl">
   <!-- Progress Steps -->
   <div class="mb-6 grid grid-cols-3 gap-3">
-    <div class="flex items-center gap-2.5 rounded-[12px] border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-3">
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">1</span>
-      <span class="truncate text-xs font-semibold text-emerald-900">Registered</span>
+    <div class="flex items-center gap-2.5 rounded-2xl border {% if voter.email_verified %}border-emerald-200/80 bg-emerald-50/70{% else %}border-[#F59E0B]/60 bg-amber-50/70{% endif %} px-3.5 py-3">
+      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full {% if voter.email_verified %}bg-emerald-600 text-white{% else %}bg-[#F59E0B] text-[#121214]{% endif %} text-[11px] font-bold">1</span>
+      <span class="truncate text-xs font-semibold text-zinc-900">Verify Email</span>
     </div>
-    <div class="flex items-center gap-2.5 rounded-[12px] border border-[#EAB308]/60 bg-amber-50/70 px-3.5 py-3 ring-1 ring-[#EAB308]/20">
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EAB308] text-[11px] font-bold text-slate-950">2</span>
-      <span class="truncate text-xs font-semibold text-slate-900">Document Review</span>
+    <div class="flex items-center gap-2.5 rounded-2xl border {% if voter.verification_status == 'approved' %}border-emerald-200/80 bg-emerald-50/70{% else %}border-[#F59E0B]/60 bg-amber-50/70{% endif %} px-3.5 py-3">
+      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full {% if voter.verification_status == 'approved' %}bg-emerald-600 text-white{% else %}bg-[#F59E0B] text-[#121214]{% endif %} text-[11px] font-bold">2</span>
+      <span class="truncate text-xs font-semibold text-zinc-900">ID Review</span>
     </div>
-    <div class="flex items-center gap-2.5 rounded-[12px] border border-[#E2E8F0] bg-white px-3.5 py-3">
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-500">3</span>
-      <span class="truncate text-xs font-medium text-slate-500">Cast Ballot</span>
+    <div class="flex items-center gap-2.5 rounded-2xl border border-zinc-200 bg-[#F7F7F9] px-3.5 py-3">
+      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[11px] font-bold text-zinc-600">3</span>
+      <span class="truncate text-xs font-medium text-zinc-500">One-Time Vote</span>
     </div>
   </div>
 
-  <!-- Student Eligibility Card -->
-  <div class="overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-white shadow-card">
-    <div class="flex items-center justify-between gap-3 border-b border-[#E2E8F0] px-6 py-5">
-      <div class="flex items-center gap-3">
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
-                     {% if voter.verification_status == 'rejected' %}bg-red-50 text-[#DC2626] ring-1 ring-red-200/80{% else %}bg-amber-50 text-amber-600 ring-1 ring-amber-200/80{% endif %}">
-          <i data-lucide="{% if voter.verification_status == 'rejected' %}shield-alert{% else %}badge-check{% endif %}" class="h-5 w-5"></i>
+  <!-- Step 1: Real Functional Email Verification Card -->
+  <div class="mb-5 overflow-hidden rounded-2xl border {% if voter.email_verified %}border-emerald-200/80 bg-emerald-50/40{% else %}border-amber-200/90 bg-white{% endif %} p-5 shadow-card">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-start gap-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl {% if voter.email_verified %}bg-emerald-100 text-emerald-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+          <i data-lucide="{% if voter.email_verified %}mail-check{% else %}mail-warning{% endif %}" class="h-5 w-5"></i>
         </span>
         <div>
-          <h2 class="font-display text-base font-bold tracking-tight text-slate-900">Student eligibility review</h2>
-          <p class="mt-0.5 text-xs text-slate-500">Verification is required before unlocking your official ballot.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-display text-sm font-bold text-[#121214]">Email Address Verification</h3>
+            {% if voter.email_verified %}
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">Verified</span>
+            {% else %}
+            <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Action Required</span>
+            {% endif %}
+          </div>
+          <p class="mt-1 text-xs text-zinc-600">
+            {% if voter.email_verified %}
+              Confirmed email: <strong class="text-zinc-900">{{ request.user.email }}</strong>. Your official vote confirmation receipt will be delivered here.
+            {% else %}
+              We sent a verification link to <strong class="text-zinc-900">{{ request.user.email }}</strong>. Open that link to confirm your real email address before voting.
+            {% endif %}
+          </p>
+        </div>
+      </div>
+
+      {% if not voter.email_verified %}
+      <form method="post" action="{% url 'resend_verification_email' %}" class="shrink-0">
+        {% csrf_token %}
+        <button type="submit"
+                class="inline-flex items-center gap-1.5 rounded-full bg-[#121214] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-zinc-800">
+          <i data-lucide="send" class="h-3.5 w-3.5 text-[#FBBF24]"></i>
+          <span>Resend Email</span>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Step 2: Student Eligibility Document Review Card -->
+  <div class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-card">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 px-6 py-5">
+      <div class="flex items-center gap-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
+                     {% if voter.verification_status == 'rejected' %}bg-red-50 text-[#DC2626] ring-1 ring-red-200/80
+                     {% elif voter.verification_status == 'approved' %}bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/80
+                     {% else %}bg-amber-50 text-amber-600 ring-1 ring-amber-200/80{% endif %}">
+          <i data-lucide="{% if voter.verification_status == 'rejected' %}shield-alert{% elif voter.verification_status == 'approved' %}shield-check{% else %}badge-check{% endif %}" class="h-5 w-5"></i>
+        </span>
+        <div>
+          <h2 class="font-display text-base font-bold tracking-tight text-[#121214]">Student eligibility review</h2>
+          <p class="mt-0.5 text-xs text-zinc-500">
+            {% if voter.student_id_number %}
+              Registered Student ID: <span class="font-mono font-semibold text-zinc-800">{{ voter.student_id_number }}</span>
+            {% else %}
+              Identity verification is required before unlocking your official one-time ballot.
+            {% endif %}
+          </p>
         </div>
       </div>
       <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold
-                   {% if voter.verification_status == 'rejected' %}bg-red-50 text-[#DC2626] ring-1 ring-red-200/80{% else %}bg-amber-50 text-amber-800 ring-1 ring-amber-200/80{% endif %}">
-        <span class="h-1.5 w-1.5 rounded-full {% if voter.verification_status == 'rejected' %}bg-[#DC2626]{% else %}bg-[#EAB308]{% endif %}"></span>
+                   {% if voter.verification_status == 'rejected' %}bg-red-50 text-[#DC2626] ring-1 ring-red-200/80
+                   {% elif voter.verification_status == 'approved' %}bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80
+                   {% else %}bg-amber-50 text-amber-800 ring-1 ring-amber-200/80{% endif %}">
+        <span class="h-1.5 w-1.5 rounded-full {% if voter.verification_status == 'rejected' %}bg-[#DC2626]{% elif voter.verification_status == 'approved' %}bg-emerald-500{% else %}bg-[#F59E0B]{% endif %}"></span>
         {{ voter.get_verification_status_display }}
       </span>
     </div>
@@ -62,11 +111,23 @@
           <p class="mt-1.5">Upload both documents again to request another review.</p>
         </div>
       </div>
+      {% elif voter.verification_status == 'approved' %}
+      <div class="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-4 text-xs leading-relaxed text-emerald-900">
+        <i data-lucide="check-circle-2" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"></i>
+        <div>
+          Your student documents have been approved by an administrator. Once your email is verified and polls are open, you can cast your one-time ballot.
+        </div>
+      </div>
       {% endif %}
 
       {% if can_upload_documents %}
       <form class="ovs-form mt-6 space-y-4" method="post" enctype="multipart/form-data" action="{% url 'uploadStudentDocuments' %}">
         {% csrf_token %}
+        {% if documents_form.non_field_errors %}
+        <div class="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-[#DC2626]">
+          {{ documents_form.non_field_errors }}
+        </div>
+        {% endif %}
         {% for field in documents_form %}
         <div>
           {{ field.label_tag }}
@@ -75,14 +136,14 @@
             <p class="mt-1 text-xs font-medium text-[#DC2626]">{{ error }}</p>
           {% endfor %}
           {% if field.help_text %}
-            <p class="mt-1 text-[11px] text-slate-500">{{ field.help_text }}</p>
+            <p class="mt-1 text-[11px] text-zinc-500">{{ field.help_text }}</p>
           {% endif %}
         </div>
         {% endfor %}
         <div class="pt-2">
           <button type="submit"
-                  class="inline-flex items-center gap-2 rounded-lg bg-[#111827] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-slate-800">
-            <i data-lucide="upload" class="h-4 w-4 text-[#EAB308]"></i>
+                  class="inline-flex items-center gap-2 rounded-full bg-[#121214] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800">
+            <i data-lucide="upload" class="h-4 w-4 text-[#FBBF24]"></i>
             <span>Resubmit documents</span>
           </button>
         </div>

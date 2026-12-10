@@ -32,6 +32,16 @@
     <form class="ovs-form px-7 py-6" action="{% url 'account_register' %}" method="POST" enctype="multipart/form-data">
       {% csrf_token %}
 
+      {% if form1.non_field_errors or form2.non_field_errors %}
+      <div class="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-[#DC2626]">
+        <i data-lucide="shield-alert" class="mt-0.5 h-4 w-4 shrink-0"></i>
+        <div class="space-y-1">
+          {{ form1.non_field_errors }}
+          {{ form2.non_field_errors }}
+        </div>
+      </div>
+      {% endif %}
+
       <div>
         <p class="mb-3.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Account Information</p>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -62,7 +72,7 @@
 
       <div class="mt-5 flex items-start gap-2.5 rounded-xl border border-zinc-200/80 bg-[#F7F7F9] px-3.5 py-3 text-xs text-zinc-600">
         <i data-lucide="shield" class="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]"></i>
-        <p>Your documents are stored privately and can only be reviewed by election administrators.</p>
+        <p>Registration is strictly one-time per student. Your email, Student ID number, phone, and identity documents are uniquely verified to prevent impersonation or forgery. Your documents are stored privately and can only be reviewed by election administrators.</p>
       </div>
 
       <div class="mt-6 flex flex-col gap-3 sm:flex-row">

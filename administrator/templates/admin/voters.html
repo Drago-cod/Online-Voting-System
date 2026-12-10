@@ -37,7 +37,7 @@
       <table id="voters-table" class="w-full min-w-[740px] border-collapse text-left">
         <thead>
           <tr class="border-b border-[#E2E8F0] bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            <th scope="col" class="px-6 py-3">Voter</th>
+            <th scope="col" class="px-6 py-3">Voter &amp; Student ID</th>
             <th scope="col" class="px-4 py-3">Email</th>
             <th scope="col" class="px-4 py-3">Phone</th>
             <th scope="col" class="px-4 py-3">Student Verification</th>
@@ -55,11 +55,20 @@
                 </span>
                 <div class="min-w-0">
                   <p class="truncate text-xs font-semibold text-slate-900">{{ voter.admin.first_name }} {{ voter.admin.last_name }}</p>
-                  <p class="font-mono text-[11px] text-slate-400 tabular-nums">VOT-{{ voter.id|stringformat:"03d" }}</p>
+                  <p class="font-mono text-[11px] text-slate-500 tabular-nums">{{ voter.student_id_number|default:"ID not set" }}</p>
                 </div>
               </div>
             </td>
-            <td class="px-4 py-3.5 text-xs text-slate-600">{{ voter.admin.email }}</td>
+            <td class="px-4 py-3.5 text-xs text-slate-600">
+              <div class="flex items-center gap-1.5">
+                <span>{{ voter.admin.email }}</span>
+                {% if voter.email_verified %}
+                <span class="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">Verified</span>
+                {% else %}
+                <span class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">Unverified</span>
+                {% endif %}
+              </div>
+            </td>
             <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-slate-700 tabular-nums">{{ voter.phone }}</td>
             <td class="whitespace-nowrap px-4 py-3.5">
               <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold
@@ -212,6 +221,10 @@
             </div>
           </div>
           <div>
+            <label for="edit_student_id">Student ID Number</label>
+            <input type="text" class="form-control font-mono" id="edit_student_id" name="student_id_number">
+          </div>
+          <div>
             <label for="edit_email">Email Address</label>
             <input type="email" class="form-control" id="edit_email" name="email" required>
           </div>
@@ -290,10 +303,12 @@
           const last = document.getElementById('edit_lastname');
           const phone = document.getElementById('edit_phone');
           const email = document.getElementById('edit_email');
+          const studentId = document.getElementById('edit_student_id');
           if (first) first.value = response.first_name || '';
           if (last) last.value = response.last_name || '';
           if (phone) phone.value = response.phone || '';
           if (email) email.value = response.email || '';
+          if (studentId) studentId.value = response.student_id_number || '';
           document.querySelectorAll('.fullname').forEach(function (el) {
             el.textContent = (response.first_name || '') + ' ' + (response.last_name || '');
           });

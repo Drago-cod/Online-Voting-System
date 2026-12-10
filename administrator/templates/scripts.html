@@ -405,6 +405,9 @@
       document.querySelectorAll('[data-timer-resume-btn]').forEach(function (btn) {
         btn.classList.toggle('hidden', status === 'open');
       });
+      document.querySelectorAll('[data-timer-close-btn]').forEach(function (btn) {
+        btn.classList.toggle('hidden', status === 'closed');
+      });
     }
 
     window.OVSTimer = {

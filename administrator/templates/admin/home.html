@@ -83,7 +83,7 @@
         </div>
       </div>
 
-      <!-- One-Click Quick Timer Controls -->
+      <!-- One-Click Quick Timer & Poll Closure Controls -->
       <div class="flex flex-wrap items-center justify-center gap-2 lg:justify-end">
         <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form>
           {% csrf_token %}
@@ -110,7 +110,16 @@
           <button type="submit"
                   class="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
             <i data-lucide="play" class="h-3.5 w-3.5"></i>
-            <span>Resume</span>
+            <span>Reopen / Resume</span>
+          </button>
+        </form>
+        <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form data-timer-close-btn>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="close">
+          <button type="submit"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-[#DC2626] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-red-700">
+            <i data-lucide="lock" class="h-3.5 w-3.5"></i>
+            <span>Close Polls</span>
           </button>
         </form>
         <button type="button"

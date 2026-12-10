@@ -52,12 +52,19 @@
                 </span>
                 <div class="min-w-0">
                   <p class="text-xs font-semibold text-slate-900">{{ voter.admin.first_name }} {{ voter.admin.last_name }}</p>
-                  <p class="font-mono text-[11px] text-slate-400 tabular-nums">VOT-{{ voter.id|stringformat:"03d" }}</p>
+                  <p class="font-mono text-[11px] font-semibold text-amber-700 tabular-nums">{{ voter.student_id_number|default:"No ID entered" }}</p>
                 </div>
               </div>
             </td>
             <td class="px-4 py-4">
-              <p class="text-xs text-slate-700">{{ voter.admin.email }}</p>
+              <div class="flex items-center gap-1.5">
+                <p class="text-xs text-slate-700">{{ voter.admin.email }}</p>
+                {% if voter.email_verified %}
+                <span class="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">Verified</span>
+                {% else %}
+                <span class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">Unverified</span>
+                {% endif %}
+              </div>
               <p class="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">{{ voter.phone }}</p>
             </td>
             <td class="whitespace-nowrap px-4 py-4">
