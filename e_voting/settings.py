@@ -152,5 +152,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 ELECTION_TITLE_PATH = os.path.join(
     BASE_DIR, 'election_title.txt')  # Election Title File
+ELECTION_TIMER_PATH = os.path.join(
+    BASE_DIR, 'election_timer.json')  # Election Countdown Timer File
 
 SEND_OTP = False  # If you toggle this to False, Kindly use 0000 as your OTP

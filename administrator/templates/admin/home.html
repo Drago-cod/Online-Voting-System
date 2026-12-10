@@ -6,334 +6,559 @@
 {% endblock extra_head %}
 
 {% block content %}
-  <!-- Election Context Banner -->
-  <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+  <!-- Top Dashboard Title Row (Quantro Style) -->
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
-      <p class="text-xs font-semibold uppercase tracking-[0.1em] text-slate-400">Election Overview</p>
-      <h2 class="mt-1 font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-        {{ TITLE|default:"University Election" }}
-      </h2>
+      <h1 class="font-display text-2xl font-bold tracking-tight text-[#121214] sm:text-[28px]">
+        Election Dashboard
+      </h1>
+      <p class="mt-1 text-xs text-zinc-500 sm:text-[13px]">
+        Track voter participation, ballot standings, and live election activity for <span class="font-semibold text-zinc-700">{{ TITLE|default:"University Election" }}</span>.
+      </p>
     </div>
-    <div class="flex items-center gap-2 text-xs text-slate-500">
-      <i data-lucide="clock" class="h-3.5 w-3.5 text-slate-400"></i>
-      <span>Last synced <span class="font-medium text-slate-700 tabular-nums">just now</span></span>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button type="button"
+              data-modal-open="timer-modal"
+              class="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-700 shadow-sm transition-colors hover:border-[#F59E0B] hover:bg-amber-50/50 hover:text-zinc-950">
+        <i data-lucide="timer" class="h-4 w-4 text-[#F59E0B]"></i>
+        <span>Configure Timer</span>
+      </button>
+      <a href="{% url 'printResult' %}"
+         class="inline-flex items-center gap-2 rounded-full bg-[#121214] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#F59E0B] focus:ring-offset-2">
+        <i data-lucide="plus" class="h-4 w-4 text-[#FBBF24]"></i>
+        <span>Export PDF / Print</span>
+      </a>
     </div>
   </div>
 
-  <!-- KPI Summary Cards (4-Column Responsive Grid) -->
-  <section aria-label="Key Election Metrics" class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-
-    <!-- KPI 1: No. of Positions -->
-    <a href="{% url 'viewPositions' %}"
-       class="group flex flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-white p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-card-hover">
-      <div class="flex items-start justify-between gap-4">
+  <!-- PROMINENT USER-FRIENDLY LIVE ELECTION COUNTDOWN BAR -->
+  <section aria-label="Live Election Countdown"
+           class="mb-6 rounded-2xl border border-zinc-200/80 bg-[#F7F7F9] p-4 shadow-card sm:px-6 sm:py-4">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <!-- Status & Closing Time -->
+      <div class="flex items-start gap-3.5 sm:items-center">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#121214] text-[#FBBF24] shadow-sm">
+          <i data-lucide="clock" class="h-5 w-5"></i>
+        </div>
         <div class="min-w-0">
-          <p class="text-xs font-medium text-slate-500">No. of Positions</p>
-          <p class="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{{ position_count }}</p>
-        </div>
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800 ring-1 ring-slate-200/80 transition-colors group-hover:bg-[#111827] group-hover:text-white">
-          <i data-lucide="layers" class="h-5 w-5"></i>
-        </div>
-      </div>
-      <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs">
-        <span class="text-slate-500">Active ballot offices</span>
-        <span class="inline-flex items-center gap-1 font-semibold text-slate-700 transition-colors group-hover:text-[#111827]">
-          View all
-          <span class="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true">→</span>
-        </span>
-      </div>
-    </a>
-
-    <!-- KPI 2: No. of Candidates -->
-    <a href="{% url 'viewCandidates' %}"
-       class="group flex flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-white p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300/80 hover:shadow-card-hover">
-      <div class="flex items-start justify-between gap-4">
-        <div class="min-w-0">
-          <p class="text-xs font-medium text-slate-500">No. of Candidates</p>
-          <p class="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{{ candidate_count }}</p>
-        </div>
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/80 transition-colors group-hover:bg-[#EAB308] group-hover:text-slate-950">
-          <i data-lucide="award" class="h-5 w-5"></i>
-        </div>
-      </div>
-      <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs">
-        <span class="text-slate-500">Cleared nominees</span>
-        <span class="inline-flex items-center gap-1 font-semibold text-slate-700 transition-colors group-hover:text-amber-700">
-          View all
-          <span class="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true">→</span>
-        </span>
-      </div>
-    </a>
-
-    <!-- KPI 3: Total Voters -->
-    <a href="{% url 'adminViewVoters' %}"
-       class="group flex flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-white p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300/80 hover:shadow-card-hover">
-      <div class="flex items-start justify-between gap-4">
-        <div class="min-w-0">
-          <p class="text-xs font-medium text-slate-500">Total Voters</p>
-          <p class="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{{ voters_count }}</p>
-        </div>
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/80 transition-colors group-hover:bg-sky-600 group-hover:text-white">
-          <i data-lucide="users" class="h-5 w-5"></i>
-        </div>
-      </div>
-      <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs">
-        <span class="text-slate-500">Registered electorate</span>
-        <span class="inline-flex items-center gap-1 font-semibold text-slate-700 transition-colors group-hover:text-sky-700">
-          View all
-          <span class="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true">→</span>
-        </span>
-      </div>
-    </a>
-
-    <!-- KPI 4: Voters Voted -->
-    <a href="{% url 'viewVotes' %}"
-       class="group flex flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-white p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-red-300/80 hover:shadow-card-hover">
-      <div class="flex items-start justify-between gap-4">
-        <div class="min-w-0">
-          <p class="text-xs font-medium text-slate-500">Voters Voted</p>
-          <div class="mt-2 flex items-baseline gap-2.5">
-            <p class="font-display text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{{ voted_voters_count }}</p>
-            <span class="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-[#DC2626] tabular-nums ring-1 ring-red-200/70">
-              {{ turnout_percentage }}% turnout
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-zinc-800 ring-1 ring-zinc-200">
+              <span class="relative flex h-2 w-2">
+                <span data-timer-ping class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                <span data-timer-dot class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+              </span>
+              <span data-timer-status-text>
+                {% if POLL_TIMER.status == 'paused' %}Polls Paused{% elif POLL_TIMER.status == 'closed' %}Polls Closed{% else %}Polls Open{% endif %}
+              </span>
             </span>
+            <span class="text-xs font-semibold text-zinc-900">Time Remaining Until Polls Close</span>
+          </div>
+          <p data-timer-closing-label class="mt-1 text-xs text-zinc-500">Live synchronized countdown</p>
+        </div>
+      </div>
+
+      <!-- Segmented Digital Countdown Blocks + Progress Bar -->
+      <div class="flex flex-col gap-2 sm:min-w-[280px]">
+        <div class="flex items-center justify-center gap-2 lg:justify-start">
+          <div class="flex min-w-[68px] flex-col items-center rounded-xl border border-zinc-200/90 bg-white px-3 py-1.5 shadow-sm">
+            <span data-timer-hours class="font-display text-xl font-bold leading-none text-[#121214] tabular-nums sm:text-2xl">{{ POLL_TIMER.hours|stringformat:"02d" }}</span>
+            <span class="mt-1 text-[9px] font-bold uppercase tracking-wider text-zinc-400">Hours</span>
+          </div>
+          <span class="font-display text-xl font-bold text-zinc-300">:</span>
+          <div class="flex min-w-[68px] flex-col items-center rounded-xl border border-zinc-200/90 bg-white px-3 py-1.5 shadow-sm">
+            <span data-timer-minutes class="font-display text-xl font-bold leading-none text-[#121214] tabular-nums sm:text-2xl">{{ POLL_TIMER.minutes|stringformat:"02d" }}</span>
+            <span class="mt-1 text-[9px] font-bold uppercase tracking-wider text-zinc-400">Minutes</span>
+          </div>
+          <span class="font-display text-xl font-bold text-zinc-300">:</span>
+          <div class="flex min-w-[68px] flex-col items-center rounded-xl border border-amber-300/80 bg-amber-50/70 px-3 py-1.5 shadow-sm">
+            <span data-timer-seconds class="font-display text-xl font-bold leading-none text-amber-700 tabular-nums sm:text-2xl">{{ POLL_TIMER.seconds|stringformat:"02d" }}</span>
+            <span class="mt-1 text-[9px] font-bold uppercase tracking-wider text-amber-600">Seconds</span>
           </div>
         </div>
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-[#DC2626] ring-1 ring-red-200/80 transition-colors group-hover:bg-[#DC2626] group-hover:text-white">
-          <i data-lucide="vote" class="h-5 w-5"></i>
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200/80">
+          <div data-timer-progress
+               class="h-full rounded-full bg-gradient-to-r from-[#F97316] via-[#F59E0B] to-[#FACC15] transition-all duration-500"
+               style="width: {{ POLL_TIMER.progress_pct }}%;"></div>
         </div>
       </div>
-      <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs">
-        <span class="text-slate-500 tabular-nums">{{ remaining_voters_count }} remaining</span>
-        <span class="inline-flex items-center gap-1 font-semibold text-slate-700 transition-colors group-hover:text-[#DC2626]">
-          View all
-          <span class="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true">→</span>
+
+      <!-- One-Click Quick Timer Controls -->
+      <div class="flex flex-wrap items-center justify-center gap-2 lg:justify-end">
+        <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="extend">
+          <input type="hidden" name="extend_minutes" value="30">
+          <button type="submit"
+                  class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 shadow-sm transition-colors hover:border-[#F59E0B] hover:bg-amber-50">
+            <i data-lucide="plus" class="h-3.5 w-3.5 text-[#F59E0B]"></i>
+            <span>30m</span>
+          </button>
+        </form>
+        <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form data-timer-pause-btn>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="pause">
+          <button type="submit"
+                  class="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-700 shadow-sm transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800">
+            <i data-lucide="pause" class="h-3.5 w-3.5"></i>
+            <span>Pause</span>
+          </button>
+        </form>
+        <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form data-timer-resume-btn class="hidden">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="resume">
+          <button type="submit"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
+            <i data-lucide="play" class="h-3.5 w-3.5"></i>
+            <span>Resume</span>
+          </button>
+        </form>
+        <button type="button"
+                data-modal-open="timer-modal"
+                class="inline-flex items-center gap-1.5 rounded-full bg-[#121214] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800">
+          <i data-lucide="sliders" class="h-3.5 w-3.5 text-[#FBBF24]"></i>
+          <span>Adjust</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4-COLUMN QUANTRO KPI CARDS ==================== -->
+  <section aria-label="Key Election Metrics" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+    <!-- KPI 1 (HERO DARK OBSIDIAN CARD): Voters Voted -->
+    <a href="{% url 'viewVotes' %}"
+       class="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[#141416] p-5 text-white shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
+      <div class="flex items-center justify-between">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.08] text-[#FBBF24]">
+          <i data-lucide="bar-chart-2" class="h-5 w-5"></i>
         </span>
+        <span class="text-zinc-500 transition-colors group-hover:text-[#FBBF24]">
+          <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
+        </span>
+      </div>
+      <div class="mt-4 flex items-end justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-zinc-400">Voters Voted</p>
+          <p class="mt-1 font-display text-3xl font-bold tracking-tight text-white tabular-nums">{{ voted_voters_count }}</p>
+          <p class="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 tabular-nums">
+            <span>↑ {{ turnout_percentage }}% turnout</span>
+            <span class="text-zinc-500">· {{ remaining_voters_count }} left</span>
+          </p>
+        </div>
+        <!-- Warm Gold Mini Sparkline -->
+        <svg viewBox="0 0 88 42" class="h-11 w-20 shrink-0" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sparkHero" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M2 34 C14 30, 18 16, 28 20 C38 24, 44 10, 56 14 C66 17, 74 6, 86 4 L86 40 L2 40 Z" fill="url(#sparkHero)"/>
+          <path d="M2 34 C14 30, 18 16, 28 20 C38 24, 44 10, 56 14 C66 17, 74 6, 86 4" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </a>
+
+    <!-- KPI 2: Total Voters -->
+    <a href="{% url 'adminViewVoters' %}"
+       class="group flex flex-col justify-between rounded-2xl border border-zinc-200/70 bg-[#F7F7F9] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-white hover:shadow-card-hover">
+      <div class="flex items-center justify-between">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-200/80 text-zinc-800">
+          <i data-lucide="users" class="h-5 w-5"></i>
+        </span>
+        <span class="text-zinc-400 transition-colors group-hover:text-zinc-900">
+          <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
+        </span>
+      </div>
+      <div class="mt-4 flex items-end justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-zinc-500">Total Voters</p>
+          <p class="mt-1 font-display text-3xl font-bold tracking-tight text-[#121214] tabular-nums">{{ voters_count }}</p>
+          <p class="mt-2 text-[11px] font-medium text-emerald-600">
+            ↑ Active <span class="text-zinc-400">electorate roll</span>
+          </p>
+        </div>
+        <svg viewBox="0 0 88 42" class="h-11 w-20 shrink-0" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sparkCoral" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FB923C" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#FB923C" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M2 30 C14 34, 22 18, 34 22 C46 26, 54 12, 66 15 C74 17, 80 8, 86 6 L86 40 L2 40 Z" fill="url(#sparkCoral)"/>
+          <path d="M2 30 C14 34, 22 18, 34 22 C46 26, 54 12, 66 15 C74 17, 80 8, 86 6" stroke="#FB923C" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </a>
+
+    <!-- KPI 3: No. of Candidates -->
+    <a href="{% url 'viewCandidates' %}"
+       class="group flex flex-col justify-between rounded-2xl border border-zinc-200/70 bg-[#F7F7F9] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300/80 hover:bg-white hover:shadow-card-hover">
+      <div class="flex items-center justify-between">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100/90 text-amber-600">
+          <i data-lucide="award" class="h-5 w-5"></i>
+        </span>
+        <span class="text-zinc-400 transition-colors group-hover:text-amber-600">
+          <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
+        </span>
+      </div>
+      <div class="mt-4 flex items-end justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-zinc-500">No. of Candidates</p>
+          <p class="mt-1 font-display text-3xl font-bold tracking-tight text-[#121214] tabular-nums">{{ candidate_count }}</p>
+          <p class="mt-2 text-[11px] font-medium text-emerald-600">
+            ↑ Cleared <span class="text-zinc-400">nominees</span>
+          </p>
+        </div>
+        <svg viewBox="0 0 88 42" class="h-11 w-20 shrink-0" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sparkGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FACC15" stop-opacity="0.4"/>
+              <stop offset="100%" stop-color="#FACC15" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M2 32 C16 24, 24 28, 36 18 C48 8, 56 22, 68 14 C76 9, 80 12, 86 5 L86 40 L2 40 Z" fill="url(#sparkGold)"/>
+          <path d="M2 32 C16 24, 24 28, 36 18 C48 8, 56 22, 68 14 C76 9, 80 12, 86 5" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </a>
+
+    <!-- KPI 4: No. of Positions -->
+    <a href="{% url 'viewPositions' %}"
+       class="group flex flex-col justify-between rounded-2xl border border-zinc-200/70 bg-[#F7F7F9] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-red-200 hover:bg-white hover:shadow-card-hover">
+      <div class="flex items-center justify-between">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100/90 text-[#DC2626]">
+          <i data-lucide="layers" class="h-5 w-5"></i>
+        </span>
+        <span class="text-zinc-400 transition-colors group-hover:text-[#DC2626]">
+          <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
+        </span>
+      </div>
+      <div class="mt-4 flex items-end justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-zinc-500">No. of Positions</p>
+          <p class="mt-1 font-display text-3xl font-bold tracking-tight text-[#121214] tabular-nums">{{ position_count }}</p>
+          <p class="mt-2 text-[11px] font-medium text-zinc-600 tabular-nums">
+            {{ total_ballots_cast }} <span class="text-zinc-400">total votes cast</span>
+          </p>
+        </div>
+        <svg viewBox="0 0 88 42" class="h-11 w-20 shrink-0" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sparkRed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F97316" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#F97316" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M2 26 C14 18, 22 30, 34 24 C46 18, 56 26, 68 14 C76 8, 82 12, 86 8 L86 40 L2 40 Z" fill="url(#sparkRed)"/>
+          <path d="M2 26 C14 18, 22 30, 34 24 C46 18, 56 26, 68 14 C76 8, 82 12, 86 8" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
       </div>
     </a>
   </section>
 
-  <!-- Votes Tally Section -->
-  <section aria-label="Votes Tally" class="mt-8">
-    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h2 class="font-display text-lg font-bold tracking-tight text-slate-900">Votes Tally</h2>
-        <p class="mt-0.5 text-xs text-slate-500">Live candidate vote distribution ranked by current standing</p>
+  <!-- ==================== MIDDLE ROW (QUANTRO 2/3 OVERVIEW + 1/3 DONUT) ==================== -->
+  <section aria-label="Votes Tally and Turnout" class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-12">
+
+    <!-- Left (8 cols): Votes Tally Overview (with Segmented Pill Toggle!) -->
+    <div class="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-card xl:col-span-8">
+      <div class="flex flex-col gap-3 border-b border-zinc-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
+            <i data-lucide="bar-chart-3" class="h-4 w-4"></i>
+          </span>
+          <div>
+            <h2 class="font-display text-base font-bold tracking-tight text-[#121214]">Votes Tally</h2>
+            <p class="text-xs text-zinc-500">Live candidate vote distribution ranked by current standing</p>
+          </div>
+        </div>
+
+        <!-- Quantro Segmented Pill Switcher -->
+        <div class="inline-flex w-fit items-center rounded-full border border-zinc-200/80 bg-[#F7F7F9] p-1">
+          <button type="button"
+                  data-tally-tab="bars"
+                  class="tally-tab-btn rounded-full bg-[#121214] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-all">
+            Standings
+          </button>
+          <button type="button"
+                  data-tally-tab="chart"
+                  class="tally-tab-btn rounded-full px-3.5 py-1.5 text-xs font-semibold text-zinc-500 transition-all hover:text-zinc-900">
+            Visual Curve
+          </button>
+        </div>
       </div>
-      <div class="flex items-center gap-2.5">
-        <a href="{% url 'printResult' %}"
-           class="inline-flex items-center gap-2 rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white shadow-card transition-all hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#EAB308] focus:ring-offset-2">
-          <i data-lucide="printer" class="h-4 w-4 text-[#EAB308]"></i>
-          <span>Export PDF / Print</span>
+
+      <!-- View 1: Modern Horizontal Progress Bars Grid -->
+      <div id="tally-panel-bars" class="mt-5 flex-1">
+        {% if tally_cards %}
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {% for card in tally_cards %}
+          <article class="flex flex-col rounded-2xl border border-zinc-200/70 bg-[#FAFAFB] p-5">
+            <div class="flex items-start justify-between gap-3 border-b border-zinc-200/60 pb-3.5">
+              <div class="min-w-0">
+                <h3 class="truncate font-display text-sm font-bold text-[#121214]">{{ card.display_name }}</h3>
+                <p class="mt-0.5 text-[11px] text-zinc-500 tabular-nums">{{ card.candidates|length }} candidate{{ card.candidates|length|pluralize }}</p>
+              </div>
+              <span class="inline-flex shrink-0 items-center rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 ring-1 ring-zinc-200/80 tabular-nums">
+                {{ card.total_votes }} vote{{ card.total_votes|pluralize }} cast
+              </span>
+            </div>
+
+            <div class="mt-4 flex-1 space-y-4">
+              {% for candidate in card.candidates %}
+              <div>
+                <div class="mb-2 flex items-center justify-between gap-2.5">
+                  <div class="flex min-w-0 items-center gap-2.5">
+                    <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-bold
+                                {% if candidate.is_leader %}bg-amber-100 text-amber-800 ring-2 ring-[#F59E0B]{% else %}bg-zinc-200 text-zinc-600 ring-1 ring-zinc-300{% endif %}">
+                      {% if candidate.photo_url %}
+                      <img src="{{ candidate.photo_url }}"
+                           alt="{{ candidate.fullname }}"
+                           class="h-full w-full object-cover"
+                           onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                      <span class="hidden">{{ candidate.initials }}</span>
+                      {% else %}
+                      <span>{{ candidate.initials }}</span>
+                      {% endif %}
+                    </div>
+                    <div class="flex min-w-0 items-center gap-1.5">
+                      <span class="truncate text-xs font-semibold text-zinc-900">{{ candidate.fullname }}</span>
+                      {% if candidate.is_leader %}
+                      <span class="hidden rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 sm:inline-block">Leading</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div class="shrink-0 text-right text-xs tabular-nums">
+                    <span class="font-bold text-zinc-900">{{ candidate.votes }} vote{{ candidate.votes|pluralize }}</span>
+                    <span class="text-zinc-500">({{ candidate.percentage }}%)</span>
+                  </div>
+                </div>
+                <div class="h-4 w-full overflow-hidden rounded-[6px] bg-zinc-200/80"
+                     role="progressbar"
+                     aria-label="{{ candidate.fullname }} vote share"
+                     aria-valuenow="{{ candidate.percentage }}"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+                  <div class="tally-bar-fill h-full rounded-[6px] {% if candidate.is_leader %}bg-gradient-to-r from-[#F97316] via-[#F59E0B] to-[#FACC15]{% else %}bg-[#CBD5E1]{% endif %}"
+                       style="width: {{ candidate.bar_width }}%;"></div>
+                </div>
+              </div>
+              {% empty %}
+              <p class="py-4 text-center text-xs text-zinc-400">No candidates assigned yet.</p>
+              {% endfor %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-[#FAFAFB] px-6 py-12 text-center">
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-200/70 text-zinc-600">
+            <i data-lucide="layers" class="h-5 w-5"></i>
+          </div>
+          <h3 class="mt-3 text-sm font-semibold text-zinc-900">No election positions configured</h3>
+          <p class="mt-1 max-w-sm text-xs text-zinc-500">Create positions and assign candidates to begin tracking live tallies here.</p>
+          <a href="{% url 'viewPositions' %}" class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#121214] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800">
+            <i data-lucide="plus" class="h-3.5 w-3.5 text-[#FBBF24]"></i>
+            Add Positions
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- View 2: Quantro Warm-Gold Area / Column Comparison Chart -->
+      <div id="tally-panel-chart" class="mt-5 hidden flex-1">
+        <div class="relative h-64 w-full">
+          <canvas id="candidateOverviewChart" aria-label="Candidate votes chart" role="img"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right (4 cols): Voter Turnout Overview Donut (Quantro "Sales by Category" Style) -->
+    <div class="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-card xl:col-span-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-100 text-[#121214]">
+            <i data-lucide="pie-chart" class="h-4 w-4"></i>
+          </span>
+          <h2 class="font-display text-base font-bold tracking-tight text-[#121214]">Voter Turnout Overview</h2>
+        </div>
+        <span class="rounded-full border border-zinc-200 bg-[#F7F7F9] px-2.5 py-1 text-[11px] font-semibold text-zinc-600">
+          Live
+        </span>
+      </div>
+
+      <!-- Thick Segmented Donut + Side Legend -->
+      <div class="my-5 flex flex-col items-center gap-5 sm:flex-row sm:justify-between xl:flex-col 2xl:flex-row">
+        <div class="relative flex h-44 w-44 shrink-0 items-center justify-center">
+          <canvas id="turnoutDonutChart" aria-label="Voter turnout donut chart" role="img"></canvas>
+          <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span class="font-display text-3xl font-extrabold tracking-tight text-[#121214] tabular-nums">
+              {{ turnout_percentage }}%
+            </span>
+            <span class="mt-0.5 text-[11px] font-medium text-zinc-400">Turnout</span>
+          </div>
+        </div>
+
+        <ul class="w-full space-y-2.5 text-xs">
+          <li class="flex items-center justify-between gap-3">
+            <span class="flex items-center gap-2 font-medium text-zinc-600">
+              <span class="h-2.5 w-2.5 rounded-full bg-[#F97316]"></span>
+              Voted
+            </span>
+            <span class="font-bold text-zinc-900 tabular-nums">{{ voted_voters_count }}</span>
+          </li>
+          <li class="flex items-center justify-between gap-3">
+            <span class="flex items-center gap-2 font-medium text-zinc-600">
+              <span class="h-2.5 w-2.5 rounded-full bg-[#FACC15]"></span>
+              Ballots Cast
+            </span>
+            <span class="font-bold text-zinc-900 tabular-nums">{{ total_ballots_cast }}</span>
+          </li>
+          <li class="flex items-center justify-between gap-3">
+            <span class="flex items-center gap-2 font-medium text-zinc-600">
+              <span class="h-2.5 w-2.5 rounded-full bg-[#121214]"></span>
+              Eligible Voters
+            </span>
+            <span class="font-bold text-zinc-900 tabular-nums">{{ voters_count }}</span>
+          </li>
+          <li class="flex items-center justify-between gap-3">
+            <span class="flex items-center gap-2 font-medium text-zinc-600">
+              <span class="h-2.5 w-2.5 rounded-full bg-zinc-300"></span>
+              Remaining
+            </span>
+            <span class="font-bold text-zinc-900 tabular-nums">{{ remaining_voters_count }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="flex items-center justify-between rounded-xl bg-[#F7F7F9] px-4 py-3 text-xs">
+        <span class="font-medium text-zinc-500">Pending ID Reviews</span>
+        <a href="{% url 'studentVerifications' %}" class="inline-flex items-center gap-1 font-bold text-[#121214] tabular-nums hover:text-[#F59E0B]">
+          {{ pending_verifications_count }} awaiting <span aria-hidden="true">→</span>
         </a>
       </div>
     </div>
-
-    {% if tally_cards %}
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-      {% for card in tally_cards %}
-      <article class="flex flex-col rounded-[12px] border border-[#E2E8F0] bg-white p-6 shadow-card">
-        <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="inline-block h-2 w-2 rounded-full bg-[#EAB308]"></span>
-              <h3 class="truncate font-display text-base font-bold tracking-tight text-slate-900">
-                {{ card.display_name }}
-              </h3>
-            </div>
-            <p class="mt-1 text-xs text-slate-500 tabular-nums">
-              {{ card.candidates|length }} candidate{{ card.candidates|length|pluralize }} competing
-            </p>
-          </div>
-          <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 tabular-nums">
-            <i data-lucide="bar-chart-3" class="h-3.5 w-3.5 text-slate-400"></i>
-            {{ card.total_votes }} vote{{ card.total_votes|pluralize }} cast
-          </span>
-        </div>
-
-        <div class="mt-5 flex-1 space-y-5">
-          {% for candidate in card.candidates %}
-          <div>
-            <div class="mb-2 flex items-center justify-between gap-3">
-              <div class="flex min-w-0 items-center gap-2.5">
-                <div class="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-bold
-                            {% if candidate.is_leader %}bg-amber-50 text-amber-800 ring-2 ring-[#EAB308]/70{% else %}bg-slate-100 text-slate-600 ring-1 ring-slate-200{% endif %}">
-                  {% if candidate.photo_url %}
-                  <img src="{{ candidate.photo_url }}"
-                       alt="{{ candidate.fullname }}"
-                       class="h-full w-full object-cover"
-                       onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                  <span class="hidden">{{ candidate.initials }}</span>
-                  {% else %}
-                  <span>{{ candidate.initials }}</span>
-                  {% endif %}
-                </div>
-
-                <div class="flex min-w-0 items-center gap-2">
-                  <span class="truncate text-sm font-semibold {% if candidate.is_leader %}text-slate-900{% else %}text-slate-700{% endif %}">
-                    {{ candidate.fullname }}
-                  </span>
-                  {% if candidate.is_leader %}
-                  <span class="hidden shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200/80 sm:inline-flex">
-                    Leading
-                  </span>
-                  {% endif %}
-                </div>
-              </div>
-
-              <div class="shrink-0 text-right text-xs tabular-nums sm:text-sm">
-                <span class="font-semibold text-slate-900">{{ candidate.votes }} vote{{ candidate.votes|pluralize }}</span>
-                <span class="ml-1 font-medium text-slate-500">({{ candidate.percentage }}%)</span>
-              </div>
-            </div>
-
-            <div class="h-4 w-full overflow-hidden rounded-[6px] bg-slate-100 ring-1 ring-inset ring-slate-200/60"
-                 role="progressbar"
-                 aria-label="{{ candidate.fullname }} vote share"
-                 aria-valuenow="{{ candidate.percentage }}"
-                 aria-valuemin="0"
-                 aria-valuemax="100">
-              <div class="tally-bar-fill h-full rounded-[6px] {% if candidate.is_leader %}bg-[#EAB308]{% else %}bg-[#CBD5E1]{% endif %}"
-                   style="width: {{ candidate.bar_width }}%;"></div>
-            </div>
-          </div>
-          {% empty %}
-          <div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-8 text-center">
-            <i data-lucide="user-plus" class="h-6 w-6 text-slate-400"></i>
-            <p class="mt-2 text-xs font-medium text-slate-600">No candidates assigned to this position yet.</p>
-          </div>
-          {% endfor %}
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-    {% else %}
-    <div class="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-card">
-      <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-        <i data-lucide="layers" class="h-6 w-6"></i>
-      </div>
-      <h3 class="mt-3 text-sm font-semibold text-slate-900">No election positions configured</h3>
-      <p class="mt-1 max-w-sm text-xs text-slate-500">Create positions and assign candidates to begin tracking real-time vote tallies here.</p>
-      <a href="{% url 'viewPositions' %}" class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800">
-        <i data-lucide="plus" class="h-3.5 w-3.5"></i>
-        Add Positions
-      </a>
-    </div>
-    {% endif %}
   </section>
 
-  <!-- Bottom Row (1/3 + 2/3 Asymmetrical Grid) -->
-  <section aria-label="Turnout and Audit Log" class="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-3">
+  <!-- ==================== BOTTOM ROW (TOP CANDIDATES + RECENT ACTIVITY) ==================== -->
+  <section aria-label="Top Candidates and Audit Log" class="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
 
-    <!-- Left (1/3): Voter Turnout Overview -->
-    <div class="flex flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-white p-6 shadow-card lg:col-span-1">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h2 class="font-display text-base font-bold tracking-tight text-slate-900">Voter Turnout Overview</h2>
-          <p class="mt-0.5 text-xs text-slate-500">Ballots cast vs. remaining electorate</p>
-        </div>
-        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-200/70">
-          <i data-lucide="pie-chart" class="h-4 w-4"></i>
-        </span>
-      </div>
-
-      <div class="relative mx-auto my-6 flex h-48 w-48 items-center justify-center">
-        <canvas id="turnoutDonutChart" aria-label="Voter turnout donut chart" role="img"></canvas>
-        <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span class="font-display text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
-            {{ turnout_percentage }}%
+    <!-- Left (5 cols): Top Leading Candidates (Quantro "Top Selling Products" Style) -->
+    <div class="flex flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-card lg:col-span-5">
+      <div class="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
+            <i data-lucide="trophy" class="h-4 w-4"></i>
           </span>
-          <span class="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Turnout
-          </span>
+          <h2 class="font-display text-sm font-bold text-[#121214]">Top Candidates</h2>
         </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
-        <div class="rounded-lg bg-slate-50/80 px-3 py-2.5 ring-1 ring-inset ring-slate-200/60">
-          <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-            <span class="h-2 w-2 rounded-full bg-[#EAB308]"></span>
-            Voted
-          </div>
-          <p class="mt-1 font-display text-lg font-bold text-slate-900 tabular-nums">{{ voted_voters_count }}</p>
-        </div>
-        <div class="rounded-lg bg-slate-50/80 px-3 py-2.5 ring-1 ring-inset ring-slate-200/60">
-          <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-            <span class="h-2 w-2 rounded-full bg-slate-300"></span>
-            Remaining
-          </div>
-          <p class="mt-1 font-display text-lg font-bold text-slate-900 tabular-nums">{{ remaining_voters_count }}</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Right (2/3): Recent Activity / Audit Log -->
-    <div class="flex flex-col overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-white shadow-card lg:col-span-2">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-6 py-5">
-        <div>
-          <h2 class="font-display text-base font-bold tracking-tight text-slate-900">Recent Activity &amp; Audit Log</h2>
-          <p class="mt-0.5 text-xs text-slate-500">Latest verified election events recorded across the platform</p>
-        </div>
-        <a href="{% url 'viewVotes' %}"
-           class="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900">
-          <span>View all records</span>
-          <span aria-hidden="true">→</span>
+        <a href="{% url 'viewCandidates' %}" class="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500 hover:text-[#121214]">
+          View All <span aria-hidden="true">→</span>
         </a>
       </div>
 
       <div class="flex-1 overflow-x-auto">
-        <table class="w-full min-w-[540px] border-collapse text-left">
+        <table class="w-full border-collapse text-left">
           <thead>
-            <tr class="border-b border-[#E2E8F0] bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              <th scope="col" class="px-6 py-3">Event</th>
-              <th scope="col" class="px-4 py-3">User / ID</th>
+            <tr class="border-b border-zinc-100 text-[11px] font-semibold text-zinc-400">
+              <th scope="col" class="px-6 py-3">Candidate</th>
+              <th scope="col" class="px-3 py-3 text-right">Votes</th>
+              <th scope="col" class="px-6 py-3 text-right">Share</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-100 text-xs">
+            {% for cand in top_candidates %}
+            <tr class="transition-colors hover:bg-[#FAFAFB]">
+              <td class="px-6 py-3">
+                <div class="flex items-center gap-3">
+                  <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-100 text-[11px] font-bold text-zinc-700 ring-1 ring-zinc-200/80">
+                    {% if cand.photo_url %}
+                    <img src="{{ cand.photo_url }}" alt="{{ cand.fullname }}" class="h-full w-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                    <span class="hidden">{{ cand.initials }}</span>
+                    {% else %}
+                    <span>{{ cand.initials }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="min-w-0">
+                    <p class="truncate font-semibold text-zinc-900">{{ cand.fullname }}</p>
+                    <p class="truncate text-[11px] text-zinc-400">{{ cand.position_name }}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="whitespace-nowrap px-3 py-3 text-right font-bold text-zinc-900 tabular-nums">{{ cand.votes }}</td>
+              <td class="whitespace-nowrap px-6 py-3 text-right tabular-nums">
+                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold {% if cand.is_leader %}bg-emerald-50 text-emerald-700{% else %}bg-zinc-100 text-zinc-500{% endif %}">
+                  {% if cand.is_leader %}↑ {% endif %}{{ cand.percentage }}%
+                </span>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="3" class="px-6 py-10 text-center text-xs text-zinc-400">No candidates registered yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right (7 cols): Recent Activity / Audit Log (Quantro "Recent Orders" Style) -->
+    <div class="flex flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-card lg:col-span-7">
+      <div class="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-100 text-[#121214]">
+            <i data-lucide="file-clock" class="h-4 w-4"></i>
+          </span>
+          <h2 class="font-display text-sm font-bold text-[#121214]">Recent Activity &amp; Audit Log</h2>
+        </div>
+        <a href="{% url 'viewVotes' %}" class="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500 hover:text-[#121214]">
+          View All <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <div class="flex-1 overflow-x-auto">
+        <table class="w-full min-w-[520px] border-collapse text-left">
+          <thead>
+            <tr class="border-b border-zinc-100 text-[11px] font-semibold text-zinc-400">
+              <th scope="col" class="px-6 py-3">User / Event</th>
               <th scope="col" class="px-4 py-3">Timestamp</th>
               <th scope="col" class="px-6 py-3 text-right">Status</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100 text-sm">
+          <tbody class="divide-y divide-zinc-100 text-xs">
             {% for item in audit_logs %}
-            <tr class="transition-colors hover:bg-slate-50/80">
-              <td class="px-6 py-3.5">
+            <tr class="transition-colors hover:bg-[#FAFAFB]">
+              <td class="px-6 py-3">
                 <div class="flex items-center gap-3">
-                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg
-                               {% if item.tone == 'gold' %}bg-amber-50 text-amber-600 ring-1 ring-amber-200/70
-                               {% elif item.tone == 'emerald' %}bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70
-                               {% elif item.tone == 'red' %}bg-red-50 text-[#DC2626] ring-1 ring-red-200/70
-                               {% else %}bg-slate-100 text-slate-600 ring-1 ring-slate-200/70{% endif %}">
-                    <i data-lucide="{{ item.icon }}" class="h-4 w-4"></i>
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold
+                               {% if item.tone == 'gold' %}bg-amber-100/90 text-amber-800
+                               {% elif item.tone == 'emerald' %}bg-emerald-100/90 text-emerald-800
+                               {% elif item.tone == 'red' %}bg-rose-100/90 text-rose-700
+                               {% else %}bg-violet-100/90 text-violet-700{% endif %}">
+                    {{ item.actor|slice:":2"|upper }}
                   </span>
                   <div class="min-w-0">
-                    <p class="truncate text-xs font-semibold text-slate-900">{{ item.event }}</p>
-                    <p class="truncate text-[11px] text-slate-500">{{ item.detail }}</p>
+                    <p class="truncate font-semibold text-zinc-900">{{ item.actor }} <span class="font-normal text-zinc-400">· {{ item.event }}</span></p>
+                    <p class="mt-0.5 truncate font-mono text-[11px] text-zinc-400 tabular-nums">{{ item.identifier }} · {{ item.detail }}</p>
                   </div>
                 </div>
               </td>
-              <td class="px-4 py-3.5">
-                <p class="max-w-[170px] truncate text-xs font-medium text-slate-800">{{ item.actor }}</p>
-                <p class="mt-0.5 max-w-[170px] truncate font-mono text-[11px] text-slate-400 tabular-nums">{{ item.identifier }}</p>
-              </td>
-              <td class="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500 tabular-nums">
+              <td class="whitespace-nowrap px-4 py-3 text-zinc-500 tabular-nums">
                 {{ item.timestamp|date:"M d, Y · H:i" }} UTC
               </td>
-              <td class="whitespace-nowrap px-6 py-3.5 text-right">
-                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold
-                             {% if item.tone == 'gold' %}bg-amber-50 text-amber-800 ring-1 ring-amber-200/80
-                             {% elif item.tone == 'emerald' %}bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80
-                             {% elif item.tone == 'red' %}bg-red-50 text-[#DC2626] ring-1 ring-red-200/80
-                             {% else %}bg-slate-100 text-slate-700 ring-1 ring-slate-200/80{% endif %}">
-                  <span class="h-1.5 w-1.5 rounded-full
-                               {% if item.tone == 'gold' %}bg-[#EAB308]
-                               {% elif item.tone == 'emerald' %}bg-emerald-500
-                               {% elif item.tone == 'red' %}bg-[#DC2626]
-                               {% else %}bg-amber-500{% endif %}"></span>
+              <td class="whitespace-nowrap px-6 py-3 text-right">
+                <span class="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold
+                             {% if item.tone == 'gold' %}bg-amber-50 text-amber-700
+                             {% elif item.tone == 'emerald' %}bg-emerald-50 text-emerald-700
+                             {% elif item.tone == 'red' %}bg-red-50 text-[#DC2626]
+                             {% else %}bg-sky-50 text-sky-700{% endif %}">
                   {{ item.status }}
                 </span>
               </td>
             </tr>
             {% empty %}
             <tr>
-              <td colspan="4" class="px-6 py-10 text-center text-xs text-slate-500">
+              <td colspan="3" class="px-6 py-10 text-center text-xs text-zinc-400">
                 No recent election events have been logged yet.
               </td>
             </tr>
@@ -348,55 +573,144 @@
 {% block custom_js %}
 <script>
   (function () {
+    // 1. Segmented Pill Toggle for Votes Tally (Standings vs Visual Curve)
+    let curveChartInstance = null;
+    const barsPanel = document.getElementById('tally-panel-bars');
+    const chartPanel = document.getElementById('tally-panel-chart');
+
+    function renderCandidateCurve() {
+      const canvas = document.getElementById('candidateOverviewChart');
+      if (!canvas || !window.Chart || curveChartInstance) return;
+
+      const labels = [
+        {% for card in tally_cards %}{% for c in card.candidates %}'{{ c.fullname|escapejs }}',{% endfor %}{% endfor %}
+      ];
+      const votes = [
+        {% for card in tally_cards %}{% for c in card.candidates %}{{ c.votes }},{% endfor %}{% endfor %}
+      ];
+
+      const ctx = canvas.getContext('2d');
+      const gradient = ctx.createLinearGradient(0, 0, 0, 240);
+      gradient.addColorStop(0, 'rgba(245, 158, 11, 0.42)');
+      gradient.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
+
+      curveChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels.length ? labels : ['No Candidates'],
+          datasets: [{
+            label: 'Votes Cast',
+            data: votes.length ? votes : [0],
+            fill: true,
+            backgroundColor: gradient,
+            borderColor: '#F59E0B',
+            borderWidth: 2.5,
+            tension: 0.42,
+            pointBackgroundColor: '#F97316',
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#121214',
+              titleColor: '#FAFAFA',
+              bodyColor: '#FBBF24',
+              padding: 10,
+              cornerRadius: 10,
+              displayColors: false,
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0, color: '#71717A', font: { size: 11 } },
+              grid: { color: '#F4F4F5' },
+              border: { display: false },
+            },
+            x: {
+              ticks: { color: '#71717A', font: { size: 11 } },
+              grid: { display: false },
+              border: { display: false },
+            },
+          },
+        },
+      });
+    }
+
+    document.querySelectorAll('.tally-tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const target = btn.getAttribute('data-tally-tab');
+        document.querySelectorAll('.tally-tab-btn').forEach(function (other) {
+          const active = other === btn;
+          other.classList.toggle('bg-[#121214]', active);
+          other.classList.toggle('text-white', active);
+          other.classList.toggle('shadow-sm', active);
+          other.classList.toggle('text-zinc-500', !active);
+        });
+        if (barsPanel && chartPanel) {
+          barsPanel.classList.toggle('hidden', target !== 'bars');
+          chartPanel.classList.toggle('hidden', target !== 'chart');
+          if (target === 'chart') renderCandidateCurve();
+        }
+      });
+    });
+
+    // 2. Quantro Thick Segmented Voter Turnout Donut Chart
     const donutCanvas = document.getElementById('turnoutDonutChart');
-    if (!donutCanvas || !window.Chart) return;
+    if (donutCanvas && window.Chart) {
+      const votedCount = {{ voted_voters_count|default:0 }};
+      const remainingCount = {{ remaining_voters_count|default:0 }};
+      const hasVoters = (votedCount + remainingCount) > 0;
+      const chartData = hasVoters ? [votedCount, remainingCount] : [0, 1];
+      const chartLabels = hasVoters ? ['Voted', 'Remaining'] : ['Voted', 'No Voters Yet'];
+      const bothPositive = votedCount > 0 && remainingCount > 0;
 
-    const votedCount = {{ voted_voters_count|default:0 }};
-    const remainingCount = {{ remaining_voters_count|default:0 }};
-    const hasVoters = (votedCount + remainingCount) > 0;
-    const chartData = hasVoters ? [votedCount, remainingCount] : [0, 1];
-    const chartLabels = hasVoters ? ['Voted', 'Remaining'] : ['Voted', 'No Voters Yet'];
-    const sliceRadius = (votedCount > 0 && remainingCount > 0) ? 6 : 0;
-
-    new Chart(donutCanvas.getContext('2d'), {
-      type: 'doughnut',
-      data: {
-        labels: chartLabels,
-        datasets: [{
-          data: chartData,
-          backgroundColor: ['#EAB308', '#E2E8F0'],
-          hoverBackgroundColor: ['#CA8A04', '#CBD5E1'],
-          borderWidth: 0,
-          borderRadius: sliceRadius,
-          spacing: (votedCount > 0 && remainingCount > 0) ? 3 : 0,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: true,
-        cutout: '76%',
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            enabled: hasVoters,
-            backgroundColor: '#111827',
-            titleColor: '#F8FAFC',
-            bodyColor: '#E2E8F0',
-            padding: 10,
-            cornerRadius: 8,
-            displayColors: true,
-            callbacks: {
-              label: function (ctx) {
-                const total = votedCount + remainingCount;
-                const value = ctx.raw;
-                const pct = total > 0 ? Math.round((value / total) * 1000) / 10 : 0;
-                return ' ' + ctx.label + ': ' + value + ' (' + pct + '%)';
+      new Chart(donutCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: chartLabels,
+          datasets: [{
+            data: chartData,
+            backgroundColor: ['#F59E0B', '#E4E4E7'],
+            hoverBackgroundColor: ['#F97316', '#D4D4D8'],
+            borderWidth: 0,
+            borderRadius: bothPositive ? 8 : 0,
+            spacing: bothPositive ? 4 : 0,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: '72%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: hasVoters,
+              backgroundColor: '#121214',
+              titleColor: '#FAFAFA',
+              bodyColor: '#FBBF24',
+              padding: 10,
+              cornerRadius: 10,
+              callbacks: {
+                label: function (ctx) {
+                  const total = votedCount + remainingCount;
+                  const value = ctx.raw;
+                  const pct = total > 0 ? Math.round((value / total) * 1000) / 10 : 0;
+                  return ' ' + ctx.label + ': ' + value + ' (' + pct + '%)';
+                },
               },
             },
           },
         },
-      },
-    });
+      });
+    }
   })();
 </script>
 {% endblock custom_js %}

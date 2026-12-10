@@ -27,9 +27,10 @@ urlpatterns = [
     path('candidate/delete', views.deleteCandidate, name='deleteCandidate'),
     path('candidate/view', views.view_candidate_by_id, name='viewCandidate'),
 
-    # * Settings (Ballot Position and Election Title)
+    # * Settings (Ballot Position, Election Title, and Poll Timer)
     path("settings/ballot/position", views.ballot_position, name='ballot_position'),
     path("settings/ballot/title/", views.ballot_title, name='ballot_title'),
+    path("settings/timer/", views.update_poll_timer, name='update_poll_timer'),
     path("settings/ballot/position/update/<int:position_id>/<str:up_or_down>/",
          views.update_ballot_position, name='update_ballot_position'),
 

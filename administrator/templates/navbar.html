@@ -1,54 +1,107 @@
 {% load static %}
-<header class="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+<header class="sticky top-0 z-30 flex min-h-[70px] shrink-0 flex-wrap items-center justify-between gap-3 bg-[#121214] px-4 py-2.5 text-zinc-200 sm:px-6">
 
-  <!-- Left: Sidebar Toggle + Page Title & Breadcrumb -->
-  <div class="flex min-w-0 items-center gap-3 sm:gap-4">
+  <!-- Left: Sidebar Toggle + Quantro Dark Search Bar -->
+  <div class="flex min-w-0 flex-1 items-center gap-3">
     <button id="sidebar-toggle-btn"
             type="button"
             aria-label="Toggle navigation sidebar"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600 shadow-card transition-colors hover:bg-slate-50 hover:text-slate-900">
-      <i data-lucide="panel-left" class="h-[18px] w-[18px]"></i>
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#1B1B1F] text-zinc-300 transition-colors hover:bg-[#242429] hover:text-white">
+      <i data-lucide="panel-left" class="h-4 w-4"></i>
     </button>
 
-    <div class="hidden h-5 w-px bg-[#E2E8F0] sm:block" aria-hidden="true"></div>
+    <!-- Global Search Input -->
+    <div class="relative hidden w-full max-w-sm md:block" id="global-search-wrapper">
+      <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"></i>
+      <input id="global-search-input"
+             type="search"
+             autocomplete="off"
+             placeholder="Search voters, candidates, positions..."
+             class="w-full rounded-xl border border-white/[0.08] bg-[#1B1B1F] py-2 pl-10 pr-10 text-xs text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-[#F59E0B]/60 focus:bg-[#222228] focus:outline-none">
+      <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">/</span>
 
-    <div class="min-w-0">
-      <div class="flex items-center gap-2.5">
-        <h1 class="truncate font-display text-base font-bold tracking-tight text-slate-900 sm:text-lg">
-          {{ page_title|default:"Dashboard" }}
-        </h1>
+      <!-- Quick Jump Results -->
+      {% if request.user.user_type == '1' %}
+      <div id="global-search-results"
+           class="absolute left-0 right-0 mt-2 hidden overflow-hidden rounded-2xl border border-white/10 bg-[#1B1B1F] p-1.5 shadow-2xl">
+        <p class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Quick Navigation</p>
+        <a href="{% url 'adminDashboard' %}" data-quick-item="dashboard home tally overview" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-zinc-200 hover:bg-white/[0.07]">
+          <i data-lucide="home" class="h-3.5 w-3.5 text-[#F59E0B]"></i> Dashboard Overview
+        </a>
+        <a href="{% url 'viewVotes' %}" data-quick-item="votes ledger ballots" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-zinc-200 hover:bg-white/[0.07]">
+          <i data-lucide="bar-chart-3" class="h-3.5 w-3.5 text-[#F59E0B]"></i> Recorded Votes
+        </a>
+        <a href="{% url 'adminViewVoters' %}" data-quick-item="voters electorate students" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-zinc-200 hover:bg-white/[0.07]">
+          <i data-lucide="users" class="h-3.5 w-3.5 text-[#F59E0B]"></i> Registered Voters
+        </a>
+        <a href="{% url 'studentVerifications' %}" data-quick-item="student verification documents review" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-zinc-200 hover:bg-white/[0.07]">
+          <i data-lucide="badge-check" class="h-3.5 w-3.5 text-[#F59E0B]"></i> Student Verification
+        </a>
+        <a href="{% url 'viewPositions' %}" data-quick-item="positions offices seats" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-zinc-200 hover:bg-white/[0.07]">
+          <i data-lucide="layers" class="h-3.5 w-3.5 text-[#F59E0B]"></i> Election Positions
+        </a>
+        <a href="{% url 'viewCandidates' %}" data-quick-item="candidates nominees" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-zinc-200 hover:bg-white/[0.07]">
+          <i data-lucide="user-check" class="h-3.5 w-3.5 text-[#F59E0B]"></i> Candidates Roster
+        </a>
+        <a href="{% url 'ballot_position' %}" data-quick-item="ballot position order priority" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-zinc-200 hover:bg-white/[0.07]">
+          <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5 text-[#F59E0B]"></i> Ballot Position Order
+        </a>
       </div>
-      <nav aria-label="Breadcrumb" class="hidden items-center gap-1.5 text-xs text-slate-500 sm:flex">
-        <a href="{% if request.user.user_type == '1' %}{% url 'adminDashboard' %}{% else %}{% url 'voterDashboard' %}{% endif %}"
-           class="transition-colors hover:text-slate-800">Home</a>
-        <i data-lucide="chevron-right" class="h-3.5 w-3.5 text-slate-400"></i>
-        <span class="font-medium text-slate-700">{{ page_title|default:"Dashboard" }}</span>
-      </nav>
+      {% endif %}
     </div>
   </div>
 
-  <!-- Right: Live Election Status Pill + Refresh + Profile Dropdown -->
-  <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+  <!-- Right: Prominent Visible Live Timer Pill + Notifications + Profile -->
+  <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
 
-    <!-- Live Election Status Pill -->
-    <div class="inline-flex items-center gap-2 rounded-full border border-emerald-200/90 bg-emerald-50/90 px-2.5 py-1.5 text-xs font-medium text-emerald-800 sm:px-3.5">
-      <span class="relative flex h-2 w-2 shrink-0">
-        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-        <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+    <!-- ALWAYS-VISIBLE USER-FRIENDLY POLL COUNTDOWN PILL -->
+    {% if request.user.user_type == '1' %}
+    <button type="button"
+            data-modal-open="timer-modal"
+            title="Click to adjust, pause, or extend the election countdown timer"
+            class="group inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/40 bg-[#1B1B1F] px-3 py-1.5 text-xs transition-all hover:border-[#F59E0B] hover:bg-[#232329]">
+    {% else %}
+    <div class="inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/35 bg-[#1B1B1F] px-3 py-1.5 text-xs">
+    {% endif %}
+      <span class="relative flex h-2.5 w-2.5 shrink-0">
+        <span data-timer-ping class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+        <span data-timer-dot class="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
       </span>
-      <span class="font-semibold text-emerald-900">Polls Open</span>
-      <span class="hidden text-emerald-400 md:inline">•</span>
-      <span id="poll-countdown" class="hidden font-medium text-emerald-700 tabular-nums md:inline">04:12:30 remaining</span>
+      <span data-timer-status-text class="hidden font-semibold text-zinc-300 sm:inline">
+        {% if POLL_TIMER.status == 'paused' %}Polls Paused{% elif POLL_TIMER.status == 'closed' %}Polls Closed{% else %}Polls Open{% endif %}
+      </span>
+      <span class="hidden text-zinc-600 sm:inline">•</span>
+      <span data-timer-compact class="font-mono text-xs font-bold tracking-tight text-[#FBBF24] tabular-nums">
+        {{ POLL_TIMER.hours|stringformat:"02d" }}h {{ POLL_TIMER.minutes|stringformat:"02d" }}m {{ POLL_TIMER.seconds|stringformat:"02d" }}s
+      </span>
+      {% if request.user.user_type == '1' %}
+      <i data-lucide="chevron-down" class="h-3.5 w-3.5 text-zinc-400 transition-transform group-hover:translate-y-0.5 group-hover:text-[#FBBF24]"></i>
+      </button>
+      {% else %}
     </div>
+      {% endif %}
 
     <!-- Refresh Icon Button -->
     <button id="refresh-dashboard-btn"
             type="button"
-            title="Refresh page"
-            aria-label="Refresh page"
-            class="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600 shadow-card transition-colors hover:bg-slate-50 hover:text-slate-900">
+            title="Refresh live data"
+            aria-label="Refresh live data"
+            class="hidden h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#1B1B1F] text-zinc-300 transition-colors hover:bg-[#242429] hover:text-white sm:flex">
       <i id="refresh-icon" data-lucide="refresh-cw" class="h-4 w-4"></i>
     </button>
+
+    <!-- Notification Bell (Admin pending verifications alert) -->
+    {% if request.user.user_type == '1' %}
+    <a href="{% url 'studentVerifications' %}"
+       title="Student verification requests ({{ pending_verifications_count }})"
+       aria-label="Student verification notifications"
+       class="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#1B1B1F] text-zinc-300 transition-colors hover:bg-[#242429] hover:text-white">
+      <i data-lucide="bell" class="h-4 w-4"></i>
+      {% if pending_verifications_count > 0 %}
+      <span class="absolute right-1.5 top-1.5 block h-2 w-2 rounded-full bg-[#DC2626] ring-2 ring-[#1B1B1F]"></span>
+      {% endif %}
+    </a>
+    {% endif %}
 
     <!-- Profile Dropdown -->
     <div class="relative" id="profile-dropdown-wrapper">
@@ -56,60 +109,59 @@
               type="button"
               aria-haspopup="menu"
               aria-expanded="false"
-              class="flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] bg-white py-1.5 pl-2 pr-2.5 text-left shadow-card transition-colors hover:bg-slate-50">
-        <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#111827] text-[11px] font-semibold text-[#FACC15] ring-1 ring-[#EAB308]/40">
+              class="flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-[#1B1B1F] py-1 pl-1.5 pr-2.5 text-left transition-colors hover:bg-[#242429]">
+        <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-[11px] font-bold text-[#121214]">
           <img src="{% static 'images/userplaceholder.png' %}"
                alt="{{ nav_user_name }}"
                class="h-full w-full object-cover"
                onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
           <span class="hidden">{{ nav_user_initials }}</span>
         </span>
-        <span class="hidden max-w-[140px] truncate text-xs font-semibold text-slate-800 md:block">
-          {{ nav_user_name|default:"System Administrator" }}
+        <span class="hidden leading-tight lg:block">
+          <span class="block max-w-[130px] truncate text-xs font-semibold text-white">{{ nav_user_name|default:"System Administrator" }}</span>
+          <span class="block text-[10px] font-medium text-zinc-400">
+            {% if request.user.user_type == '1' %}Admin{% else %}Voter{% endif %}
+          </span>
         </span>
-        <i data-lucide="chevron-down" class="h-3.5 w-3.5 text-slate-400"></i>
+        <i data-lucide="chevron-down" class="h-3.5 w-3.5 text-zinc-400"></i>
       </button>
 
       <!-- Dropdown Menu -->
       <div id="profile-dropdown-menu"
            role="menu"
-           class="absolute right-0 mt-2 hidden w-60 origin-top-right rounded-[12px] border border-[#E2E8F0] bg-white p-1.5 shadow-lg ring-1 ring-slate-900/5">
-        <div class="border-b border-slate-100 px-3 py-2.5">
-          <p class="truncate text-xs font-semibold text-slate-900">{{ nav_user_name|default:"System Administrator" }}</p>
-          <p class="mt-0.5 truncate text-[11px] text-slate-500">{{ request.user.email|default:"admin@election.local" }}</p>
+           class="absolute right-0 mt-2 hidden w-60 origin-top-right rounded-2xl border border-zinc-200 bg-white p-1.5 text-zinc-900 shadow-2xl ring-1 ring-black/5">
+        <div class="border-b border-zinc-100 px-3 py-2.5">
+          <p class="truncate text-xs font-semibold text-zinc-900">{{ nav_user_name|default:"System Administrator" }}</p>
+          <p class="mt-0.5 truncate text-[11px] text-zinc-500">{{ request.user.email|default:"admin@election.local" }}</p>
         </div>
         {% if request.user.user_type == '1' %}
         <div class="py-1">
           <button type="button"
+                  data-modal-open="timer-modal"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950">
+            <i data-lucide="timer" class="h-3.5 w-3.5 text-[#F59E0B]"></i>
+            Manage Poll Timer
+          </button>
+          <button type="button"
                   data-modal-open="config"
                   role="menuitem"
-                  class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900">
-            <i data-lucide="type" class="h-3.5 w-3.5 text-slate-400"></i>
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950">
+            <i data-lucide="type" class="h-3.5 w-3.5 text-zinc-400"></i>
             Configure Election Title
           </button>
           <a href="{% url 'printResult' %}"
              role="menuitem"
-             class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900">
-            <i data-lucide="file-down" class="h-3.5 w-3.5 text-slate-400"></i>
+             class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950">
+            <i data-lucide="file-down" class="h-3.5 w-3.5 text-zinc-400"></i>
             Export Official PDF
-          </a>
-          <a href="{% url 'studentVerifications' %}"
-             role="menuitem"
-             class="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900">
-            <span class="flex items-center gap-2.5">
-              <i data-lucide="badge-check" class="h-3.5 w-3.5 text-slate-400"></i>
-              Student Verifications
-            </span>
-            {% if pending_verifications_count > 0 %}
-            <span class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 tabular-nums">{{ pending_verifications_count }}</span>
-            {% endif %}
           </a>
         </div>
         {% endif %}
-        <div class="border-t border-slate-100 pt-1">
+        <div class="border-t border-zinc-100 pt-1">
           <a href="{% url 'account_logout' %}"
              role="menuitem"
-             class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#DC2626] transition-colors hover:bg-red-50">
+             class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#DC2626] transition-colors hover:bg-red-50">
             <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
             Sign out
           </a>

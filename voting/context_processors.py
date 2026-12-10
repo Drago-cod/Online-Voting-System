@@ -1,5 +1,6 @@
 from django.conf import settings
 from voting.models import Voter
+from voting.timer_utils import load_poll_timer
 
 
 def _build_initials(name):
@@ -23,6 +24,7 @@ def ElectionTitle(request):
         pass
 
     context['TITLE'] = title
+    context['POLL_TIMER'] = load_poll_timer()
 
     user = getattr(request, 'user', None)
     if user and user.is_authenticated:

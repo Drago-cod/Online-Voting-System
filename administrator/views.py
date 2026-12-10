@@ -1,6 +1,7 @@
 from django.shortcuts import render, reverse, redirect, get_object_or_404
 from django.db.models import Count
 from voting.models import Voter, Position, Candidate, Votes
+from voting.timer_utils import update_poll_timer_state
 from account.models import CustomUser
 from account.forms import CustomUserForm
 from voting.forms import *
@@ -274,6 +275,20 @@ def dashboard(request):
         if request.user.is_authenticated else "System Administrator"
     ) or "System Administrator"
 
+    top_candidates = []
+    for card in tally_cards:
+        for cand in card['candidates']:
+            top_candidates.append({
+                'fullname': cand['fullname'],
+                'initials': cand['initials'],
+                'photo_url': cand['photo_url'],
+                'position_name': card['display_name'],
+                'votes': cand['votes'],
+                'percentage': cand['percentage'],
+                'is_leader': cand['is_leader'],
+            })
+    top_candidates.sort(key=lambda item: (-item['votes'], -item['percentage'], item['fullname'].lower()))
+
     context = {
         'position_count': position_count,
         'candidate_count': candidate_count,
@@ -286,6 +301,7 @@ def dashboard(request):
         'positions': positions,
         'chart_data': chart_data,
         'tally_cards': tally_cards,
+        'top_candidates': top_candidates[:5],
         'audit_logs': audit_logs,
         'admin_name': admin_name,
         'admin_initials': _initials(admin_name),
@@ -632,6 +648,50 @@ def ballot_title(request):
     except Exception as e:
         messages.error(request, e)
         return redirect("/")
+
+
+@user_passes_test(_is_election_admin)
+@require_POST
+def update_poll_timer(request):
+    action = request.POST.get('action', 'set').strip().lower()
+    if action not in ('set', 'extend', 'pause', 'resume', 'close'):
+        action = 'set'
+
+    try:
+        hours = int(request.POST.get('hours', 0) or 0)
+    except (TypeError, ValueError):
+        hours = 0
+    try:
+        minutes = int(request.POST.get('minutes', 0) or 0)
+    except (TypeError, ValueError):
+        minutes = 0
+    try:
+        extend_minutes = int(request.POST.get('extend_minutes', 60) or 60)
+    except (TypeError, ValueError):
+        extend_minutes = 60
+
+    timer = update_poll_timer_state(
+        action=action,
+        hours=hours,
+        minutes=minutes,
+        extend_minutes=extend_minutes,
+    )
+
+    label_map = {
+        'set': f"Poll countdown set to {timer['initial_display']}.",
+        'extend': f"Poll closing time extended by {extend_minutes} minutes.",
+        'pause': "Election poll timer paused.",
+        'resume': "Election poll timer resumed.",
+        'close': "Polls marked as closed.",
+    }
+    msg = label_map.get(action, "Poll timer updated.")
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'ok': True, 'message': msg, 'timer': timer})
+
+    messages.success(request, msg)
+    next_url = request.META.get('HTTP_REFERER')
+    return redirect(next_url or reverse('adminDashboard'))
 
 
 def viewVotes(request):

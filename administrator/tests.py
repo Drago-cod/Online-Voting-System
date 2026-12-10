@@ -1,5 +1,8 @@
+import os
+import tempfile
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from voting.models import Candidate, Position, Voter, Votes
@@ -191,3 +194,68 @@ class AdminDashboardTests(TestCase):
         self.assertContains(result_page, 'Daniel Joshic')
         self.assertContains(result_page, 'cdn.tailwindcss.com')
         self.assertNotContains(result_page, 'AdminLTE')
+
+    def test_poll_timer_actions_persist_and_render_across_pages(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            timer_path = os.path.join(tmpdir, 'election_timer.json')
+            with override_settings(ELECTION_TIMER_PATH=timer_path):
+                # Set custom 2h 30m countdown via AJAX
+                resp_set = self.client.post(
+                    reverse('update_poll_timer'),
+                    {'action': 'set', 'hours': '2', 'minutes': '30'},
+                    HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+                )
+                self.assertEqual(resp_set.status_code, 200)
+                data = resp_set.json()
+                self.assertTrue(data['ok'])
+                self.assertEqual(data['timer']['status'], 'open')
+                self.assertAlmostEqual(data['timer']['remaining_seconds'], 9000, delta=5)
+
+                # Pause countdown
+                resp_pause = self.client.post(
+                    reverse('update_poll_timer'),
+                    {'action': 'pause'},
+                    HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+                )
+                self.assertEqual(resp_pause.status_code, 200)
+                self.assertEqual(resp_pause.json()['timer']['status'], 'paused')
+
+                # Verify paused status renders on dashboard
+                dash = self.client.get(reverse('adminDashboard'))
+                self.assertContains(dash, 'Polls Paused')
+                self.assertContains(dash, 'Time Remaining Until Polls Close')
+                self.assertContains(dash, 'data-timer-hours')
+
+                # Extend by 30 minutes (resumes open state)
+                resp_extend = self.client.post(
+                    reverse('update_poll_timer'),
+                    {'action': 'extend', 'extend_minutes': '30'},
+                    HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+                )
+                self.assertEqual(resp_extend.status_code, 200)
+                self.assertEqual(resp_extend.json()['timer']['status'], 'open')
+                self.assertGreaterEqual(resp_extend.json()['timer']['remaining_seconds'], 10700)
+
+                # Close polls
+                resp_close = self.client.post(
+                    reverse('update_poll_timer'),
+                    {'action': 'close'},
+                    HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+                )
+                self.assertEqual(resp_close.status_code, 200)
+                self.assertEqual(resp_close.json()['timer']['status'], 'closed')
+                self.assertEqual(resp_close.json()['timer']['remaining_seconds'], 0)
+
+                # Verify non-admin voters cannot modify the poll timer
+                User = get_user_model()
+                voter_user = User.objects.create_user(
+                    email='timer-check-voter@example.com',
+                    password='Safe-voter-password-2026',
+                )
+                Voter.objects.create(admin=voter_user, phone='07000000888')
+                self.client.force_login(voter_user)
+                forbidden = self.client.post(
+                    reverse('update_poll_timer'),
+                    {'action': 'resume'},
+                )
+                self.assertEqual(forbidden.status_code, 302)

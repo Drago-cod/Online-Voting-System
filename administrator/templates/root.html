@@ -5,17 +5,18 @@
   {% include 'header.html' %}
   {% block extra_head %}{% endblock extra_head %}
 </head>
-<body class="h-full bg-[#F8FAFC] font-sans text-slate-900">
+<body class="h-full bg-[#121214] font-sans text-zinc-900">
 
   <!-- Mobile Sidebar Backdrop -->
   <div id="mobile-backdrop"
-       class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-[2px] transition-opacity lg:hidden"
+       class="fixed inset-0 z-40 hidden bg-black/60 backdrop-blur-[2px] transition-opacity lg:hidden"
        aria-hidden="true"></div>
 
-  <div class="flex min-h-screen w-full overflow-x-hidden">
+  <!-- Quantro Unified Dark Obsidian Outer Frame -->
+  <div class="flex min-h-screen w-full overflow-x-hidden bg-[#121214]">
     {% include "sidebar.html" %}
 
-    <!-- Main Content Shell -->
+    <!-- Right Column: Dark Topbar + Floating White Rounded Canvas -->
     <div class="flex min-w-0 flex-1 flex-col">
       {% include "navbar.html" %}
 
@@ -23,17 +24,17 @@
       {% if messages %}
       <div id="toast-stack" class="pointer-events-none fixed right-4 top-20 z-50 flex w-full max-w-sm flex-col gap-2">
         {% for message in messages %}
-        <div class="toast-item pointer-events-auto flex items-start gap-3 rounded-[12px] border bg-white px-4 py-3 shadow-lg
-                    {% if 'error' in message.tags %}border-red-200{% elif 'success' in message.tags %}border-emerald-200{% else %}border-[#E2E8F0]{% endif %}">
+        <div class="toast-item pointer-events-auto flex items-start gap-3 rounded-2xl border bg-white px-4 py-3 shadow-xl
+                    {% if 'error' in message.tags %}border-red-200{% elif 'success' in message.tags %}border-emerald-200{% else %}border-zinc-200{% endif %}">
           <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full
                        {% if 'error' in message.tags %}bg-red-50 text-[#DC2626]{% elif 'success' in message.tags %}bg-emerald-50 text-emerald-600{% else %}bg-amber-50 text-amber-600{% endif %}">
             <i data-lucide="{% if 'error' in message.tags %}alert-circle{% elif 'success' in message.tags %}check-circle-2{% else %}info{% endif %}" class="h-3.5 w-3.5"></i>
           </span>
           <div class="min-w-0 flex-1">
-            <p class="text-xs font-semibold capitalize text-slate-900">{{ message.tags|default:"Notice" }}</p>
-            <p class="mt-0.5 text-xs text-slate-600">{{ message }}</p>
+            <p class="text-xs font-semibold capitalize text-zinc-900">{{ message.tags|default:"Notice" }}</p>
+            <p class="mt-0.5 text-xs text-zinc-600">{{ message }}</p>
           </div>
-          <button type="button" onclick="this.closest('.toast-item').remove()" class="text-slate-400 hover:text-slate-600" aria-label="Dismiss notification">
+          <button type="button" onclick="this.closest('.toast-item').remove()" class="text-zinc-400 hover:text-zinc-700" aria-label="Dismiss notification">
             <i data-lucide="x" class="h-3.5 w-3.5"></i>
           </button>
         </div>
@@ -41,12 +42,15 @@
       </div>
       {% endif %}
 
-      <main class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
-        <div class="flex-1">
-          {% block content %}{% endblock content %}
-        </div>
-        {% include "footer.html" %}
-      </main>
+      <!-- Floating Light Workspace Sheet (Quantro Signature Rounded Surface) -->
+      <div class="flex flex-1 flex-col rounded-t-[22px] bg-white shadow-sheet lg:mb-3 lg:mr-3 lg:rounded-[24px]">
+        <main class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+          <div class="flex-1">
+            {% block content %}{% endblock content %}
+          </div>
+          {% include "footer.html" %}
+        </main>
+      </div>
     </div>
   </div>
 
@@ -57,16 +61,16 @@
        role="dialog"
        aria-modal="true"
        aria-labelledby="config-modal-heading">
-    <div data-modal-backdrop class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"></div>
-    <div class="relative z-10 w-full max-w-md rounded-[12px] border border-[#E2E8F0] bg-white shadow-2xl">
-      <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+    <div data-modal-backdrop class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full max-w-md rounded-2xl border border-zinc-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
         <div class="flex items-center gap-2.5">
-          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-200/80">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
             <i data-lucide="type" class="h-4 w-4"></i>
           </span>
-          <h3 id="config-modal-heading" class="font-display text-sm font-bold text-slate-900">Configure Election Title</h3>
+          <h3 id="config-modal-heading" class="font-display text-sm font-bold text-zinc-900">Configure Election Title</h3>
         </div>
-        <button type="button" data-modal-close class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
+        <button type="button" data-modal-close class="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700" aria-label="Close modal">
           <i data-lucide="x" class="h-4 w-4"></i>
         </button>
       </div>
@@ -75,7 +79,7 @@
         {% csrf_token %}
         <div class="px-6 py-5">
           <label for="title">Election Title</label>
-          <p class="mb-3 text-xs text-slate-500">Displayed across the admin dashboard, voter ballots, and official PDF tallies.</p>
+          <p class="mb-3 text-xs text-zinc-500">Displayed across the admin dashboard, voter ballots, and official PDF tallies.</p>
           <input id="title"
                  name="title"
                  type="text"
@@ -83,20 +87,145 @@
                  value="{{ TITLE|default:'University Election' }}"
                  class="form-control">
         </div>
-        <div class="flex items-center justify-end gap-2.5 rounded-b-[12px] border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+        <div class="flex items-center justify-end gap-2.5 rounded-b-2xl border-t border-zinc-100 bg-zinc-50/70 px-6 py-3.5">
           <button type="button"
                   data-modal-close
-                  class="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                  class="rounded-full border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50">
             Cancel
           </button>
           <button type="submit"
                   name="save"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800">
-            <i data-lucide="check" class="h-3.5 w-3.5 text-[#EAB308]"></i>
+                  class="inline-flex items-center gap-1.5 rounded-full bg-[#121214] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-zinc-800">
+            <i data-lucide="check" class="h-3.5 w-3.5 text-[#FBBF24]"></i>
             Save Changes
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- User-Friendly Live Election Poll Timer Modal -->
+  <div id="timer-modal"
+       class="ovs-modal fixed inset-0 z-50 hidden items-center justify-center p-4"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="timer-modal-heading">
+    <div data-modal-backdrop class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full max-w-lg rounded-2xl border border-zinc-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-100 px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
+            <i data-lucide="timer" class="h-4 w-4"></i>
+          </span>
+          <div>
+            <h3 id="timer-modal-heading" class="font-display text-sm font-bold text-zinc-900">Election Poll Timer</h3>
+            <p class="text-[11px] text-zinc-500">Synced live across all admin and voter screens</p>
+          </div>
+        </div>
+        <button type="button" data-modal-close class="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700" aria-label="Close modal">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-5 px-6 py-5">
+        <!-- Live Preview Box -->
+        <div class="rounded-2xl bg-[#121214] p-4 text-white">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200">
+              <span data-timer-dot class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+              <span data-timer-status-text>Polls Open</span>
+            </span>
+            <span data-timer-closing-label class="text-[11px] text-zinc-400"></span>
+          </div>
+          <div class="mt-3 grid grid-cols-3 gap-2.5 text-center">
+            <div class="rounded-xl bg-white/[0.06] py-2.5">
+              <p data-timer-hours class="font-display text-2xl font-bold text-[#FBBF24] tabular-nums">{{ POLL_TIMER.hours|stringformat:"02d" }}</p>
+              <p class="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Hours</p>
+            </div>
+            <div class="rounded-xl bg-white/[0.06] py-2.5">
+              <p data-timer-minutes class="font-display text-2xl font-bold text-[#FBBF24] tabular-nums">{{ POLL_TIMER.minutes|stringformat:"02d" }}</p>
+              <p class="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Minutes</p>
+            </div>
+            <div class="rounded-xl bg-white/[0.06] py-2.5">
+              <p data-timer-seconds class="font-display text-2xl font-bold text-[#FBBF24] tabular-nums">{{ POLL_TIMER.seconds|stringformat:"02d" }}</p>
+              <p class="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Seconds</p>
+            </div>
+          </div>
+          <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+            <div data-timer-progress class="h-full rounded-full bg-gradient-to-r from-[#F97316] via-[#F59E0B] to-[#FACC15] transition-all duration-500" style="width: {{ POLL_TIMER.progress_pct }}%;"></div>
+          </div>
+        </div>
+
+        <!-- One-Click Quick Controls -->
+        <div>
+          <p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Quick Actions</p>
+          <div class="flex flex-wrap gap-2">
+            <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form>
+              {% csrf_token %}
+              <input type="hidden" name="action" value="extend">
+              <input type="hidden" name="extend_minutes" value="30">
+              <button type="submit" class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:border-[#F59E0B] hover:bg-amber-50">
+                <i data-lucide="plus" class="h-3.5 w-3.5 text-[#F59E0B]"></i> 30 min
+              </button>
+            </form>
+            <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form>
+              {% csrf_token %}
+              <input type="hidden" name="action" value="extend">
+              <input type="hidden" name="extend_minutes" value="60">
+              <button type="submit" class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:border-[#F59E0B] hover:bg-amber-50">
+                <i data-lucide="plus" class="h-3.5 w-3.5 text-[#F59E0B]"></i> 1 hour
+              </button>
+            </form>
+            <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form data-timer-pause-btn>
+              {% csrf_token %}
+              <input type="hidden" name="action" value="pause">
+              <button type="submit" class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100">
+                <i data-lucide="pause" class="h-3.5 w-3.5"></i> Pause
+              </button>
+            </form>
+            <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form data-timer-resume-btn class="hidden">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="resume">
+              <button type="submit" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">
+                <i data-lucide="play" class="h-3.5 w-3.5"></i> Resume
+              </button>
+            </form>
+            <form method="POST" action="{% url 'update_poll_timer' %}" data-timer-form>
+              {% csrf_token %}
+              <input type="hidden" name="action" value="close">
+              <button type="submit" class="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-100">
+                <i data-lucide="square" class="h-3.5 w-3.5"></i> Close Polls
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Set Custom Countdown -->
+        <form class="ovs-form border-t border-zinc-100 pt-4" method="POST" action="{% url 'update_poll_timer' %}" data-timer-form data-close-on-submit>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="set">
+          <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Set New Countdown Duration</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="timer-hours-input">Hours</label>
+              <input id="timer-hours-input" type="number" name="hours" min="0" max="168" value="4" class="form-control tabular-nums">
+            </div>
+            <div>
+              <label for="timer-minutes-input">Minutes</label>
+              <input id="timer-minutes-input" type="number" name="minutes" min="0" max="59" value="0" class="form-control tabular-nums">
+            </div>
+          </div>
+          <div class="mt-4 flex items-center justify-end gap-2.5">
+            <button type="button" data-modal-close class="rounded-full border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50">
+              Done
+            </button>
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-full bg-[#121214] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-zinc-800">
+              <i data-lucide="check" class="h-3.5 w-3.5 text-[#FBBF24]"></i>
+              Start Countdown
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
   {% endif %}

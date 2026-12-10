@@ -71,7 +71,45 @@
       }
     });
 
-    // 3. Profile dropdown
+    // 3. Topbar global search (syncs with table search + quick jump menu)
+    const globalSearch = document.getElementById('global-search-input');
+    const quickResults = document.getElementById('global-search-results');
+    const searchWrapper = document.getElementById('global-search-wrapper');
+
+    if (globalSearch) {
+      const pageTableSearch = document.querySelector('[data-table-search]');
+      globalSearch.addEventListener('input', function () {
+        const val = globalSearch.value;
+        if (pageTableSearch) {
+          pageTableSearch.value = val;
+          pageTableSearch.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (quickResults) {
+          const q = val.trim().toLowerCase();
+          let any = false;
+          quickResults.querySelectorAll('[data-quick-item]').forEach(function (link) {
+            const hay = (link.getAttribute('data-quick-item') + ' ' + link.textContent).toLowerCase();
+            const show = !q || hay.indexOf(q) !== -1;
+            link.classList.toggle('hidden', !show);
+            if (show) any = true;
+          });
+          quickResults.classList.toggle('hidden', !any || (!q && document.activeElement !== globalSearch));
+        }
+      });
+
+      globalSearch.addEventListener('focus', function () {
+        if (quickResults) quickResults.classList.remove('hidden');
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+          event.preventDefault();
+          globalSearch.focus();
+        }
+      });
+    }
+
+    // 4. Profile dropdown
     const profileBtn = document.getElementById('profile-dropdown-btn');
     const profileMenu = document.getElementById('profile-dropdown-menu');
     const profileWrapper = document.getElementById('profile-dropdown-wrapper');
@@ -95,12 +133,16 @@
       if (profileWrapper && !profileWrapper.contains(event.target)) {
         closeDropdown();
       }
+      if (searchWrapper && quickResults && !searchWrapper.contains(event.target)) {
+        quickResults.classList.add('hidden');
+      }
     });
 
-    // 4. Unified Modal Engine (OVSModal)
+    // 5. Unified Modal Engine (OVSModal)
     const OVSModal = {
       open: function (id) {
         closeDropdown();
+        if (quickResults) quickResults.classList.add('hidden');
         if (!isDesktop()) closeMobileSidebar();
         const modal = document.getElementById(id);
         if (!modal) return;
@@ -117,8 +159,7 @@
         if (!modal) return;
         modal.classList.add('hidden');
         modal.classList.remove('flex');
-        const anyOpen = document.querySelector('.ovs-modal.flex');
-        if (!anyOpen) {
+        if (!document.querySelector('.ovs-modal.flex')) {
           document.body.classList.remove('overflow-hidden');
         }
       },
@@ -157,18 +198,19 @@
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') {
         closeDropdown();
+        if (quickResults) quickResults.classList.add('hidden');
         OVSModal.closeAll();
         if (!isDesktop()) closeMobileSidebar();
       }
     });
 
-    // 5. Unified Toast Engine (OVSToast)
+    // 6. Unified Toast Engine (OVSToast)
     function ensureToastStack() {
       let stack = document.getElementById('toast-stack');
       if (!stack) {
         stack = document.createElement('div');
         stack.id = 'toast-stack';
-        stack.className = 'fixed right-4 top-20 z-50 flex w-full max-w-sm flex-col gap-2 pointer-events-none';
+        stack.className = 'pointer-events-none fixed right-4 top-20 z-50 flex w-full max-w-sm flex-col gap-2';
         document.body.appendChild(stack);
       }
       return stack;
@@ -182,7 +224,7 @@
           ? 'border-red-200'
           : tone === 'success'
             ? 'border-emerald-200'
-            : 'border-[#E2E8F0]';
+            : 'border-zinc-200';
         const iconBgClass = tone === 'error'
           ? 'bg-red-50 text-[#DC2626]'
           : tone === 'success'
@@ -196,7 +238,7 @@
 
         const stack = ensureToastStack();
         const toast = document.createElement('div');
-        toast.className = 'toast-item pointer-events-auto flex items-start gap-3 rounded-[12px] border ' + borderClass + ' bg-white px-4 py-3 shadow-lg transition-opacity duration-300';
+        toast.className = 'toast-item pointer-events-auto flex items-start gap-3 rounded-2xl border ' + borderClass + ' bg-white px-4 py-3 shadow-xl transition-opacity duration-300';
 
         const iconWrap = document.createElement('span');
         iconWrap.className = 'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ' + iconBgClass;
@@ -205,17 +247,17 @@
         const bodyWrap = document.createElement('div');
         bodyWrap.className = 'min-w-0 flex-1';
         const titleEl = document.createElement('p');
-        titleEl.className = 'text-xs font-semibold text-slate-900';
+        titleEl.className = 'text-xs font-semibold text-zinc-900';
         titleEl.textContent = heading;
         const msgEl = document.createElement('p');
-        msgEl.className = 'mt-0.5 text-xs text-slate-600';
+        msgEl.className = 'mt-0.5 text-xs text-zinc-600';
         msgEl.textContent = message;
         bodyWrap.appendChild(titleEl);
         bodyWrap.appendChild(msgEl);
 
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
-        closeBtn.className = 'text-slate-400 hover:text-slate-600';
+        closeBtn.className = 'text-zinc-400 hover:text-zinc-700';
         closeBtn.setAttribute('aria-label', 'Dismiss notification');
         closeBtn.innerHTML = '<i data-lucide="x" class="h-3.5 w-3.5"></i>';
         closeBtn.addEventListener('click', function () { toast.remove(); });
@@ -234,7 +276,6 @@
     };
     window.OVSToast = OVSToast;
 
-    // Auto-dismiss server-rendered flash toasts
     document.querySelectorAll('#toast-stack .toast-item').forEach(function (item) {
       setTimeout(function () {
         item.style.transition = 'opacity 300ms ease';
@@ -243,7 +284,7 @@
       }, 5000);
     });
 
-    // 6. Client-side Table Search Filter (declarative via data-table-search)
+    // 7. Client-side Table Search Filter
     document.querySelectorAll('[data-table-search]').forEach(function (input) {
       const targetId = input.getAttribute('data-table-search');
       const table = document.getElementById(targetId);
@@ -272,50 +313,146 @@
       });
     });
 
-    // 7. Refresh Button
+    // 8. Refresh Button
     const refreshBtn = document.getElementById('refresh-dashboard-btn');
     const refreshIcon = document.getElementById('refresh-icon');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', function () {
-        if (refreshIcon) {
-          refreshIcon.classList.add('animate-spin-once');
-        }
-        setTimeout(function () {
-          window.location.reload();
-        }, 220);
+        if (refreshIcon) refreshIcon.classList.add('animate-spin-once');
+        setTimeout(function () { window.location.reload(); }, 220);
       });
     }
 
-    // 8. Live Polls Countdown Timer
-    const countdownEl = document.getElementById('poll-countdown');
-    if (countdownEl) {
-      const END_KEY = 'ovs_polls_close_epoch_ms';
-      const DEFAULT_REMAINING_MS = ((4 * 60 + 12) * 60 + 30) * 1000;
-      let endTime = Date.now() + DEFAULT_REMAINING_MS;
+    // 9. Persistent Live Election Countdown Engine (syncs topbar, hero card & modal)
+    const timerState = {
+      status: '{{ POLL_TIMER.status|default:"open" }}',
+      endsAtMs: {{ POLL_TIMER.ends_at_ms|default:0 }},
+      remainingSeconds: {{ POLL_TIMER.remaining_seconds|default:0 }},
+      durationSeconds: Math.max(60, {{ POLL_TIMER.duration_seconds|default:15150 }}),
+    };
 
-      try {
-        const saved = parseInt(sessionStorage.getItem(END_KEY), 10);
-        if (saved && saved > Date.now()) {
-          endTime = saved;
-        } else {
-          sessionStorage.setItem(END_KEY, String(endTime));
-        }
-      } catch (e) {}
-
-      function pad(n) {
-        return String(n).padStart(2, '0');
-      }
-
-      function updateTimer() {
-        const diffSec = Math.max(0, Math.floor((endTime - Date.now()) / 1000));
-        const hours = Math.floor(diffSec / 3600);
-        const minutes = Math.floor((diffSec % 3600) / 60);
-        const seconds = diffSec % 60;
-        countdownEl.textContent = pad(hours) + ':' + pad(minutes) + ':' + pad(seconds) + ' remaining';
-      }
-
-      updateTimer();
-      setInterval(updateTimer, 1000);
+    function pad(n) {
+      return String(Math.max(0, Math.floor(n))).padStart(2, '0');
     }
+
+    function formatClosingTime(ms) {
+      if (!ms) return 'Set a countdown duration to open polls';
+      try {
+        const dt = new Date(ms);
+        return 'Closes at ' + dt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+          + ' · ' + dt.toLocaleDateString([], { month: 'short', day: 'numeric' });
+      } catch (e) {
+        return 'Polls currently open';
+      }
+    }
+
+    function renderTimer() {
+      let rem = timerState.remainingSeconds;
+      let status = timerState.status;
+
+      if (status === 'open') {
+        if (timerState.endsAtMs > 0) {
+          rem = Math.max(0, Math.floor((timerState.endsAtMs - Date.now()) / 1000));
+        }
+        if (rem <= 0) {
+          status = 'closed';
+          rem = 0;
+        }
+      } else if (status === 'closed') {
+        rem = 0;
+      }
+
+      const hours = Math.floor(rem / 3600);
+      const minutes = Math.floor((rem % 3600) / 60);
+      const seconds = rem % 60;
+      const pct = Math.min(100, Math.max(0, (rem / timerState.durationSeconds) * 100));
+
+      const statusText = status === 'open'
+        ? 'Polls Open'
+        : status === 'paused'
+          ? 'Polls Paused'
+          : 'Polls Closed';
+
+      const compactText = status === 'closed'
+        ? '00h 00m 00s'
+        : pad(hours) + 'h ' + pad(minutes) + 'm ' + pad(seconds) + 's';
+
+      const closingLabel = status === 'open'
+        ? formatClosingTime(timerState.endsAtMs)
+        : status === 'paused'
+          ? 'Countdown paused by administrator'
+          : 'Voting window has closed';
+
+      document.querySelectorAll('[data-timer-hours]').forEach(function (el) { el.textContent = pad(hours); });
+      document.querySelectorAll('[data-timer-minutes]').forEach(function (el) { el.textContent = pad(minutes); });
+      document.querySelectorAll('[data-timer-seconds]').forEach(function (el) { el.textContent = pad(seconds); });
+      document.querySelectorAll('[data-timer-compact]').forEach(function (el) { el.textContent = compactText; });
+      document.querySelectorAll('[data-timer-status-text]').forEach(function (el) { el.textContent = statusText; });
+      document.querySelectorAll('[data-timer-closing-label]').forEach(function (el) { el.textContent = closingLabel; });
+      document.querySelectorAll('[data-timer-progress]').forEach(function (el) { el.style.width = pct.toFixed(1) + '%'; });
+
+      document.querySelectorAll('[data-timer-dot]').forEach(function (dot) {
+        dot.classList.remove('bg-emerald-400', 'bg-emerald-500', 'bg-[#F59E0B]', 'bg-[#DC2626]');
+        dot.classList.add(status === 'open' ? 'bg-emerald-400' : status === 'paused' ? 'bg-[#F59E0B]' : 'bg-[#DC2626]');
+      });
+      document.querySelectorAll('[data-timer-ping]').forEach(function (ping) {
+        ping.classList.toggle('hidden', status !== 'open');
+      });
+
+      document.querySelectorAll('[data-timer-pause-btn]').forEach(function (btn) {
+        btn.classList.toggle('hidden', status !== 'open');
+      });
+      document.querySelectorAll('[data-timer-resume-btn]').forEach(function (btn) {
+        btn.classList.toggle('hidden', status === 'open');
+      });
+    }
+
+    window.OVSTimer = {
+      apply: function (next) {
+        if (!next) return;
+        timerState.status = next.status || 'open';
+        timerState.endsAtMs = next.ends_at_ms || 0;
+        timerState.remainingSeconds = next.remaining_seconds || 0;
+        timerState.durationSeconds = Math.max(60, next.duration_seconds || 15150);
+        renderTimer();
+      },
+    };
+
+    renderTimer();
+    setInterval(renderTimer, 1000);
+
+    // AJAX timer quick actions (seamless instant updates across page!)
+    document.addEventListener('submit', function (event) {
+      const form = event.target.closest('form[data-timer-form]');
+      if (!form) return;
+      event.preventDefault();
+
+      const submitter = event.submitter;
+      const formData = new FormData(form);
+      if (submitter && submitter.name) {
+        formData.set(submitter.name, submitter.value);
+      }
+
+      fetch(form.action, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData,
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.ok) {
+            window.OVSTimer.apply(data.timer);
+            window.OVSToast.show(data.message || 'Poll timer updated.', 'success', 'Timer Updated');
+            if (form.hasAttribute('data-close-on-submit')) {
+              OVSModal.close('timer-modal');
+            }
+          } else {
+            window.OVSToast.show('Could not update poll timer.', 'error');
+          }
+        })
+        .catch(function () {
+          window.OVSToast.show('Network error updating poll timer.', 'error');
+        });
+    });
   })();
 </script>
