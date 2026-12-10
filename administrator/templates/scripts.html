@@ -436,12 +436,17 @@
         formData.set(submitter.name, submitter.value);
       }
 
-      fetch(form.action, {
+      const endpoint = form.getAttribute('action') || '{% url "update_poll_timer" %}';
+      fetch(endpoint, {
         method: 'POST',
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
         body: formData,
       })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
         .then(function (data) {
           if (data && data.ok) {
             window.OVSTimer.apply(data.timer);
