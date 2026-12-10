@@ -1,18 +1,20 @@
 from django import forms
 from .models import *
+from voting.validators import canonicalize_email, validate_real_email_domain
 
 
 class FormSettings(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super(FormSettings, self).__init__(*args, **kwargs)
-        # Here make some changes such as:
         for field in self.visible_fields():
             field.field.widget.attrs['class'] = 'form-control'
 
 
 class CustomUserForm(FormSettings):
-    email = forms.EmailField(required=True)
-    # email = forms.EmailField(required=True)
+    email = forms.EmailField(
+        required=True,
+        help_text="Use your real, active email address to receive verification and vote confirmation.",
+    )
     password = forms.CharField(widget=forms.PasswordInput)
 
     widget = {
@@ -33,29 +35,35 @@ class CustomUserForm(FormSettings):
             self.fields['last_name'].required = True
 
     def clean_email(self, *args, **kwargs):
-        formEmail = self.cleaned_data['email'].lower()
-        if self.instance.pk is None:  # Insert
-            if CustomUser.objects.filter(email=formEmail).exists():
+        form_email = self.cleaned_data['email'].strip().lower()
+        validate_real_email_domain(form_email)
+
+        target_canonical = canonicalize_email(form_email)
+        existing_qs = CustomUser.objects.all()
+        if self.instance.pk is not None:
+            existing_qs = existing_qs.exclude(pk=self.instance.pk)
+
+        if existing_qs.filter(email__iexact=form_email).exists():
+            raise forms.ValidationError(
+                "This email address is already registered. Each voter may only register once."
+            )
+
+        for existing_email in existing_qs.values_list('email', flat=True):
+            if canonicalize_email(existing_email) == target_canonical:
                 raise forms.ValidationError(
-                    "The given email is already registered")
-        else:  # Update
-            dbEmail = self.Meta.model.objects.get(
-                id=self.instance.pk).email.lower()
-            if dbEmail != formEmail:  # There has been changes
-                if CustomUser.objects.filter(email=formEmail).exists():
-                    raise forms.ValidationError(
-                        "The given email is already registered")
-        return formEmail
+                    "An account with this email address (or alias) is already registered."
+                )
+
+        return form_email
 
     def clean_password(self):
         password = self.cleaned_data.get("password", None)
         if self.instance.pk is not None:
             if not password:
-                # return None
                 return self.instance.password
 
         return make_password(password)
 
     class Meta:
         model = CustomUser
-        fields = ['last_name', 'first_name', 'email', 'password', ]
+        fields = ['last_name', 'first_name', 'email', 'password']

@@ -156,3 +156,22 @@ ELECTION_TIMER_PATH = os.path.join(
     BASE_DIR, 'election_timer.json')  # Election Countdown Timer File
 
 SEND_OTP = False  # If you toggle this to False, Kindly use 0000 as your OTP
+
+# Email configuration: automatically uses real SMTP when credentials are set in env,
+# falling back to console output for local development.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'true').lower() in ('1', 'true', 'yes')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = os.environ.get(
+    'DEFAULT_FROM_EMAIL',
+    EMAIL_HOST_USER or 'Online Voting System <noreply@electoral-commission.local>',
+)
+EMAIL_BACKEND = os.environ.get(
+    'EMAIL_BACKEND',
+    'django.core.mail.backends.smtp.EmailBackend'
+    if (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+    else 'django.core.mail.backends.console.EmailBackend',
+)
+EMAIL_TIMEOUT = 10

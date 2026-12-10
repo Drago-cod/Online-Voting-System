@@ -4,9 +4,11 @@ from django.contrib.auth import get_user_model
 
 class EmailBackend(ModelBackend):
     def authenticate(self, username=None, password=None, **kwargs):
+        if not username or not password:
+            return None
         UserModel = get_user_model()
         try:
-            user = UserModel.objects.get(email=username)
+            user = UserModel.objects.get(email__iexact=username.strip())
         except UserModel.DoesNotExist:
             return None
         else:

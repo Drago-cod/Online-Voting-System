@@ -419,6 +419,7 @@ def view_voter_by_id(request):
         context['phone'] = voter.phone
         context['id'] = voter.id
         context['email'] = voter.admin.email
+        context['student_id_number'] = voter.student_id_number or ''
     return JsonResponse(context)
 
 
@@ -707,6 +708,12 @@ def viewVotes(request):
 
 def resetVote(request):
     Votes.objects.all().delete()
-    Voter.objects.all().update(voted=False, verified=False, otp=None)
+    Voter.objects.all().update(
+        voted=False,
+        voted_at=None,
+        vote_receipt_code='',
+        verified=False,
+        otp=None,
+    )
     messages.success(request, "All votes has been reset")
     return redirect(reverse('viewVotes'))

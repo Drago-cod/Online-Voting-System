@@ -1,6 +1,10 @@
 from django.shortcuts import render, redirect, reverse
+from django.db import IntegrityError, transaction
+from django.utils import timezone
 from account.views import account_login
 from .models import Position, Candidate, Voter, Votes
+from .emails import generate_vote_receipt_code, send_vote_confirmation_email
+from .timer_utils import load_poll_timer
 from django.http import JsonResponse
 from django.utils.html import escape
 from django.utils.text import slugify
@@ -9,6 +13,17 @@ from django.conf import settings
 from .forms import StudentDocumentsForm
 import requests
 import json
+
+
+def _polls_are_open():
+    return load_poll_timer()['status'] == 'open'
+
+
+def _closed_poll_message():
+    status = load_poll_timer()['status']
+    if status == 'paused':
+        return "Voting is temporarily paused by the Electoral Commission. Please check back shortly."
+    return "Polls are closed. Voting is no longer permitted."
 # Create your views here.
 
 
@@ -172,50 +187,66 @@ def generate_otp():
 def dashboard(request):
     user = request.user
     voter = user.voter
+
+    # Voters who already cast their one-time ballot always see their official receipt
+    if voter.voted or Votes.objects.filter(voter=voter).exists():
+        context = {
+            'my_votes': Votes.objects.filter(voter=voter).select_related('position', 'candidate'),
+            'voter': voter,
+            'page_title': 'Ballot Confirmation',
+        }
+        return render(request, "voting/voter/result.html", context)
+
     documents_submitted = bool(
         voter.registration_card and voter.student_id_document)
-    if voter.verification_status != Voter.VERIFICATION_APPROVED:
+    if (
+        not voter.email_verified
+        or voter.verification_status != Voter.VERIFICATION_APPROVED
+    ):
+        can_upload = (
+            voter.verification_status == Voter.VERIFICATION_REJECTED
+            or not documents_submitted
+        )
         context = {
             'page_title': 'Student Document Verification',
             'voter': voter,
             'documents_submitted': documents_submitted,
-            'can_upload_documents': (
-                voter.verification_status == Voter.VERIFICATION_REJECTED
-                or not documents_submitted
-            ),
-            'documents_form': StudentDocumentsForm(instance=voter)
-            if voter.verification_status == Voter.VERIFICATION_REJECTED
-            or not documents_submitted else None,
+            'can_upload_documents': can_upload,
+            'documents_form': StudentDocumentsForm(instance=voter) if can_upload else None,
         }
         return render(request, "voting/voter/student_verification.html", context)
+
+    # Hard gate when polls are closed or paused
+    if not _polls_are_open():
+        timer = load_poll_timer()
+        return render(request, "voting/voter/polls_closed.html", {
+            'page_title': 'Polls Closed' if timer['status'] == 'closed' else 'Polls Paused',
+            'timer_status': timer['status'],
+            'voter': voter,
+        })
 
     # * Check if this voter has been verified
     if voter.otp is None or voter.verified == False:
         if not settings.SEND_OTP:
-            # Bypass
             msg = bypass_otp()
             messages.success(request, msg)
             return redirect(reverse('show_ballot'))
         else:
             return redirect(reverse('voterVerify'))
     else:
-        if user.voter.voted:  # * User has voted
-            # To display election result or candidates I voted for ?
-            context = {
-                'my_votes': Votes.objects.filter(voter=user.voter).select_related('position', 'candidate'),
-                'page_title': 'Ballot Confirmation',
-            }
-            return render(request, "voting/voter/result.html", context)
-        else:
-            return redirect(reverse('show_ballot'))
+        return redirect(reverse('show_ballot'))
 
 
 def upload_student_documents(request):
     voter = request.user.voter
     can_upload = (
-        voter.verification_status == Voter.VERIFICATION_REJECTED
-        or not voter.registration_card
-        or not voter.student_id_document
+        not voter.voted
+        and voter.verification_status != Voter.VERIFICATION_APPROVED
+        and (
+            voter.verification_status == Voter.VERIFICATION_REJECTED
+            or not voter.registration_card
+            or not voter.student_id_document
+        )
     )
     if not can_upload:
         messages.error(request, 'You can replace documents only after a rejection.')
@@ -246,7 +277,14 @@ def upload_student_documents(request):
 
 
 def verify(request):
-    if request.user.voter.verification_status != Voter.VERIFICATION_APPROVED:
+    voter = request.user.voter
+    if voter.voted or Votes.objects.filter(voter=voter).exists():
+        messages.info(request, "You have already cast your one-time ballot.")
+        return redirect(reverse('voterDashboard'))
+    if not voter.email_verified or voter.verification_status != Voter.VERIFICATION_APPROVED:
+        return redirect(reverse('voterDashboard'))
+    if not _polls_are_open():
+        messages.error(request, _closed_poll_message())
         return redirect(reverse('voterDashboard'))
     context = {
         'page_title': 'OTP Verification'
@@ -262,9 +300,24 @@ def resend_otp(request):
     """
     user = request.user
     voter = user.voter
+    if not voter.email_verified:
+        return JsonResponse({
+            "data": "Please verify your email address before OTP verification.",
+            "error": True,
+        }, status=403)
     if voter.verification_status != Voter.VERIFICATION_APPROVED:
         return JsonResponse({
             "data": "Your student documents must be approved before OTP verification.",
+            "error": True,
+        }, status=403)
+    if not _polls_are_open():
+        return JsonResponse({
+            "data": _closed_poll_message(),
+            "error": True,
+        }, status=403)
+    if voter.voted:
+        return JsonResponse({
+            "data": "You have already voted. Voting is strictly one-time.",
             "error": True,
         }, status=403)
     error = False
@@ -339,8 +392,18 @@ def send_sms(phone_number, msg):
 
 
 def verify_otp(request):
-    if request.user.voter.verification_status != Voter.VERIFICATION_APPROVED:
+    voter = request.user.voter
+    if not voter.email_verified:
+        messages.error(request, 'Please verify your email address before voting.')
+        return redirect(reverse('voterDashboard'))
+    if voter.verification_status != Voter.VERIFICATION_APPROVED:
         messages.error(request, 'Your student documents must be approved before voting.')
+        return redirect(reverse('voterDashboard'))
+    if not _polls_are_open():
+        messages.error(request, _closed_poll_message())
+        return redirect(reverse('voterDashboard'))
+    if voter.voted or Votes.objects.filter(voter=voter).exists():
+        messages.error(request, "You have already cast your one-time ballot.")
         return redirect(reverse('voterDashboard'))
     error = True
     if request.method != 'POST':
@@ -368,11 +431,17 @@ def verify_otp(request):
 
 def show_ballot(request):
     voter = request.user.voter
+    if voter.voted or Votes.objects.filter(voter=voter).exists():
+        messages.error(request, "You have voted already. Voting is strictly one-time.")
+        return redirect(reverse('voterDashboard'))
+    if not voter.email_verified:
+        messages.error(request, 'Please verify your real email address before accessing the ballot.')
+        return redirect(reverse('voterDashboard'))
     if voter.verification_status != Voter.VERIFICATION_APPROVED:
         messages.error(request, 'Your student documents must be approved before voting.')
         return redirect(reverse('voterDashboard'))
-    if voter.voted:
-        messages.error(request, "You have voted already")
+    if not _polls_are_open():
+        messages.error(request, _closed_poll_message())
         return redirect(reverse('voterDashboard'))
     ballot = generate_ballot(display_controls=False)
     context = {
@@ -383,10 +452,29 @@ def show_ballot(request):
 
 
 def preview_vote(request):
-    if request.user.voter.verification_status != Voter.VERIFICATION_APPROVED:
+    voter = request.user.voter
+    if not voter.email_verified:
+        return JsonResponse({
+            'error': True,
+            'message': ['Please verify your email address before voting.'],
+            'list': '',
+        }, status=403)
+    if voter.verification_status != Voter.VERIFICATION_APPROVED:
         return JsonResponse({
             'error': True,
             'message': ['Your student documents must be approved before voting.'],
+            'list': '',
+        }, status=403)
+    if not _polls_are_open():
+        return JsonResponse({
+            'error': True,
+            'message': [_closed_poll_message()],
+            'list': '',
+        }, status=403)
+    if voter.voted or Votes.objects.filter(voter=voter).exists():
+        return JsonResponse({
+            'error': True,
+            'message': ['You have already cast your one-time ballot.'],
             'list': '',
         }, status=403)
     error = False
@@ -462,88 +550,112 @@ def preview_vote(request):
 
 
 def submit_ballot(request):
+    if not request.user.voter.email_verified:
+        messages.error(request, 'Please verify your email address before voting.')
+        return redirect(reverse('voterDashboard'))
     if request.user.voter.verification_status != Voter.VERIFICATION_APPROVED:
         messages.error(request, 'Your student documents must be approved before voting.')
+        return redirect(reverse('voterDashboard'))
+    if not _polls_are_open():
+        messages.error(request, _closed_poll_message())
         return redirect(reverse('voterDashboard'))
     if request.method != 'POST':
         messages.error(request, "Please, browse the system properly")
         return redirect(reverse('show_ballot'))
 
-    # Verify if the voter has voted or not
-    voter = request.user.voter
-    if voter.voted:
-        messages.error(request, "You have voted already")
-        return redirect(reverse('voterDashboard'))
-
     form = dict(request.POST)
-    form.pop('csrfmiddlewaretoken', None)  # Pop CSRF Token
-    form.pop('submit_vote', None)  # Pop Submit Button
+    form.pop('csrfmiddlewaretoken', None)
+    form.pop('submit_vote', None)
 
-    # Ensure at least one vote is selected
     if len(form.keys()) < 1:
         messages.error(request, "Please select at least one candidate")
         return redirect(reverse('show_ballot'))
-    positions = Position.objects.all()
-    form_count = 0
+
+    positions = Position.objects.order_by('priority').all()
+    selected_pairs = []
+
     for position in positions:
         max_vote = position.max_vote
         pos = slugify(position.name)
-        pos_id = position.id
         if position.max_vote > 1:
-            this_key = pos + "[]"
-            form_position = form.get(this_key)
+            form_position = form.get(pos + "[]")
             if form_position is None:
                 continue
-            if len(form_position) > max_vote:
-                messages.error(request, "You can only choose " +
-                               str(max_vote) + " candidates for " + position.name)
-                return redirect(reverse('show_ballot'))
-            else:
-                for form_candidate_id in form_position:
-                    form_count += 1
-                    try:
-                        candidate = Candidate.objects.get(
-                            id=form_candidate_id, position=position)
-                        vote = Votes()
-                        vote.candidate = candidate
-                        vote.voter = voter
-                        vote.position = position
-                        vote.save()
-                    except Exception as e:
-                        messages.error(
-                            request, "Please, browse the system properly " + str(e))
-                        return redirect(reverse('show_ballot'))
-        else:
-            this_key = pos
-            form_position = form.get(this_key)
-            if form_position is None:
-                continue
-            # Max Vote == 1
-            form_count += 1
-            try:
-                form_position = form_position[0]
-                candidate = Candidate.objects.get(
-                    position=position, id=form_position)
-                vote = Votes()
-                vote.candidate = candidate
-                vote.voter = voter
-                vote.position = position
-                vote.save()
-            except Exception as e:
+            unique_ids = list(dict.fromkeys(form_position))
+            if len(unique_ids) > max_vote:
                 messages.error(
-                    request, "Please, browse the system properly " + str(e))
+                    request,
+                    f"You can only choose {max_vote} candidates for {position.name}",
+                )
                 return redirect(reverse('show_ballot'))
-    # Count total number of records inserted
-    # Check it viz-a-viz form_count
-    inserted_votes = Votes.objects.filter(voter=voter)
-    if (inserted_votes.count() != form_count):
-        # Delete
-        inserted_votes.delete()
-        messages.error(request, "Please try voting again!")
+            for form_candidate_id in unique_ids:
+                try:
+                    candidate = Candidate.objects.get(
+                        id=form_candidate_id, position=position)
+                except Candidate.DoesNotExist:
+                    messages.error(request, "Invalid candidate selection.")
+                    return redirect(reverse('show_ballot'))
+                selected_pairs.append((position, candidate))
+        else:
+            form_position = form.get(pos)
+            if form_position is None:
+                continue
+            try:
+                candidate = Candidate.objects.get(
+                    position=position, id=form_position[0])
+            except Candidate.DoesNotExist:
+                messages.error(request, "Invalid candidate selection.")
+                return redirect(reverse('show_ballot'))
+            selected_pairs.append((position, candidate))
+
+    if not selected_pairs:
+        messages.error(request, "Please select at least one valid candidate.")
         return redirect(reverse('show_ballot'))
-    else:
-        # Update Voter profile to voted
-        voter.voted = True
-        voter.save()
-        messages.success(request, "Thanks for voting")
+
+    try:
+        with transaction.atomic():
+            voter = Voter.objects.select_for_update().get(pk=request.user.voter.pk)
+            if not _polls_are_open():
+                messages.error(request, _closed_poll_message())
+                return redirect(reverse('voterDashboard'))
+            if voter.voted or Votes.objects.filter(voter=voter).exists():
+                messages.error(
+                    request,
+                    "You have already voted. Each voter is strictly limited to one ballot.",
+                )
+                return redirect(reverse('voterDashboard'))
+
+            created_ids = []
+            for position, candidate in selected_pairs:
+                vote = Votes.objects.create(
+                    voter=voter,
+                    position=position,
+                    candidate=candidate,
+                )
+                created_ids.append(vote.id)
+
+            cast_at = timezone.now()
+            receipt_code = generate_vote_receipt_code(voter.id, created_ids, cast_at)
+            voter.voted = True
+            voter.voted_at = cast_at
+            voter.vote_receipt_code = receipt_code
+            voter.save(update_fields=['voted', 'voted_at', 'vote_receipt_code'])
+    except IntegrityError:
+        messages.error(
+            request,
+            "Your vote has already been recorded. Duplicate submissions are blocked.",
+        )
         return redirect(reverse('voterDashboard'))
+
+    email_sent = send_vote_confirmation_email(voter, len(selected_pairs))
+    if email_sent:
+        messages.success(
+            request,
+            f"Vote recorded (Receipt: {voter.vote_receipt_code}). A confirmation email has been sent to {voter.admin.email}.",
+        )
+    else:
+        messages.success(
+            request,
+            f"Vote recorded (Receipt: {voter.vote_receipt_code}).",
+        )
+    return redirect(reverse('voterDashboard'))
