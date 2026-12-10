@@ -1,78 +1,155 @@
 {% extends 'root.html' %}
+
 {% block content %}
-<section class="content">
-  <div class="row">
-    <div class="col-xs-12">
-      <div class="box">
-        <div class="box-header with-border">
-          <h3 class="box-title">Pending and rejected student documents</h3>
-        </div>
-        <div class="box-body table-responsive">
-          <table class="table table-bordered table-hover">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Status</th>
-                <th>Registration card</th>
-                <th>Student ID</th>
-                <th>Review</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for voter in voters %}
-                <tr>
-                  <td>{{ voter.admin.first_name }} {{ voter.admin.last_name }}</td>
-                  <td>{{ voter.admin.email }}</td>
-                  <td>{{ voter.phone }}</td>
-                  <td>{{ voter.get_verification_status_display }}</td>
-                  <td>
-                    {% if voter.registration_card %}
-                      <a href="{% url 'studentVerificationDocument' voter.id 'registration-card' %}">Download card</a>
-                    {% else %}
-                      Not uploaded
-                    {% endif %}
-                  </td>
-                  <td>
-                    {% if voter.student_id_document %}
-                      <a href="{% url 'studentVerificationDocument' voter.id 'student-id' %}">Download student ID</a>
-                    {% else %}
-                      Not uploaded
-                    {% endif %}
-                  </td>
-                  <td>
-                    {% if voter.verification_status == 'pending' %}
-                      <form class="verification-review-form" method="post" action="{% url 'reviewStudentVerification' voter.id %}">
-                        {% csrf_token %}
-                        <div class="form-group">
-                          <input type="text" name="verification_note" class="form-control"
-                                 placeholder="Reason if rejecting">
-                        </div>
-                        <button type="submit" name="action" value="approve" class="btn btn-success btn-sm">
-                          Approve
-                        </button>
-                        <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">
-                          Reject
-                        </button>
-                      </form>
-                    {% else %}
-                      {% if voter.verification_note %}
-                        {{ voter.verification_note }}
-                      {% endif %}
-                    {% endif %}
-                  </td>
-                </tr>
-              {% empty %}
-                <tr>
-                  <td colspan="7">There are no student documents waiting for review.</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+  <!-- Page Header -->
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.1em] text-slate-400">Eligibility Compliance</p>
+      <h2 class="mt-1 font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Student Document Verification</h2>
+      <p class="mt-1 text-xs text-slate-500">Review registration cards and student IDs before granting ballot eligibility.</p>
+    </div>
+    <span class="inline-flex w-fit items-center gap-2 rounded-full border border-amber-200/80 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800 tabular-nums">
+      <span class="h-2 w-2 rounded-full bg-[#EAB308]"></span>
+      {{ voters|length }} record{{ voters|length|pluralize }} awaiting action
+    </span>
+  </div>
+
+  <!-- Verification Queue Card -->
+  <div class="overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-white shadow-card">
+    <div class="flex flex-col gap-3 border-b border-[#E2E8F0] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h3 class="font-display text-sm font-bold text-slate-900">Pending and rejected student documents</h3>
+        <p class="mt-0.5 text-xs text-slate-500">Download private documents securely as attachments to inspect before approval.</p>
+      </div>
+      <div class="relative w-full sm:max-w-xs">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+        <input type="search"
+               data-table-search="verification-table"
+               placeholder="Filter by student or email..."
+               class="w-full rounded-lg border border-[#E2E8F0] bg-slate-50/70 py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#EAB308] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#EAB308]/20">
       </div>
     </div>
+
+    <div class="overflow-x-auto">
+      <table id="verification-table" class="w-full min-w-[860px] border-collapse text-left">
+        <thead>
+          <tr class="border-b border-[#E2E8F0] bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <th scope="col" class="px-6 py-3">Student</th>
+            <th scope="col" class="px-4 py-3">Contact</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+            <th scope="col" class="px-4 py-3">Registration Card</th>
+            <th scope="col" class="px-4 py-3">Student ID</th>
+            <th scope="col" class="px-6 py-3">Review Decision</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm">
+          {% for voter in voters %}
+          <tr data-row class="align-top transition-colors hover:bg-slate-50/70">
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-3">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200">
+                  {{ voter.admin.first_name|slice:":1"|upper }}{{ voter.admin.last_name|slice:":1"|upper }}
+                </span>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-900">{{ voter.admin.first_name }} {{ voter.admin.last_name }}</p>
+                  <p class="font-mono text-[11px] text-slate-400 tabular-nums">VOT-{{ voter.id|stringformat:"03d" }}</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-4">
+              <p class="text-xs text-slate-700">{{ voter.admin.email }}</p>
+              <p class="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">{{ voter.phone }}</p>
+            </td>
+            <td class="whitespace-nowrap px-4 py-4">
+              <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold
+                           {% if voter.verification_status == 'rejected' %}bg-red-50 text-[#DC2626] ring-1 ring-red-200/80
+                           {% else %}bg-amber-50 text-amber-800 ring-1 ring-amber-200/80{% endif %}">
+                <span class="h-1.5 w-1.5 rounded-full {% if voter.verification_status == 'rejected' %}bg-[#DC2626]{% else %}bg-[#EAB308]{% endif %}"></span>
+                {{ voter.get_verification_status_display }}
+              </span>
+            </td>
+            <td class="whitespace-nowrap px-4 py-4">
+              {% if voter.registration_card %}
+              <a href="{% url 'studentVerificationDocument' voter.id 'registration-card' %}"
+                 class="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-amber-300 hover:bg-amber-50/50 hover:text-amber-800">
+                <i data-lucide="download" class="h-3.5 w-3.5 text-amber-600"></i>
+                <span>Download card</span>
+              </a>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-xs text-slate-400">
+                <i data-lucide="file-x" class="h-3.5 w-3.5"></i>
+                Not uploaded
+              </span>
+              {% endif %}
+            </td>
+            <td class="whitespace-nowrap px-4 py-4">
+              {% if voter.student_id_document %}
+              <a href="{% url 'studentVerificationDocument' voter.id 'student-id' %}"
+                 class="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-amber-300 hover:bg-amber-50/50 hover:text-amber-800">
+                <i data-lucide="download" class="h-3.5 w-3.5 text-amber-600"></i>
+                <span>Download student ID</span>
+              </a>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-xs text-slate-400">
+                <i data-lucide="file-x" class="h-3.5 w-3.5"></i>
+                Not uploaded
+              </span>
+              {% endif %}
+            </td>
+            <td class="px-6 py-4">
+              {% if voter.verification_status == 'pending' %}
+              <form class="verification-review-form flex flex-col gap-2" method="post" action="{% url 'reviewStudentVerification' voter.id %}">
+                {% csrf_token %}
+                <input type="text"
+                       name="verification_note"
+                       placeholder="Reason if rejecting..."
+                       class="w-full min-w-[200px] rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#EAB308] focus:outline-none focus:ring-2 focus:ring-[#EAB308]/20">
+                <div class="flex items-center gap-2">
+                  <button type="submit"
+                          name="action"
+                          value="approve"
+                          class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
+                    <i data-lucide="check" class="h-3.5 w-3.5"></i>
+                    Approve
+                  </button>
+                  <button type="submit"
+                          name="action"
+                          value="reject"
+                          class="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-red-700">
+                    <i data-lucide="x" class="h-3.5 w-3.5"></i>
+                    Reject
+                  </button>
+                </div>
+              </form>
+              {% else %}
+              <div class="rounded-lg border border-red-100 bg-red-50/60 px-3 py-2 text-xs text-red-800">
+                {% if voter.verification_note %}
+                  <span class="font-semibold">Note:</span> {{ voter.verification_note }}
+                {% else %}
+                  Awaiting student resubmission.
+                {% endif %}
+              </div>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="px-6 py-12 text-center">
+              <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/80">
+                <i data-lucide="check-circle-2" class="h-5 w-5"></i>
+              </div>
+              <p class="mt-3 text-sm font-semibold text-slate-800">All caught up</p>
+              <p class="mt-1 text-xs text-slate-500">There are no student documents waiting for review.</p>
+            </td>
+          </tr>
+          {% endfor %}
+          <tr data-empty-filter class="hidden">
+            <td colspan="6" class="px-6 py-8 text-center text-xs text-slate-500">
+              No verification records match your filter.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
-</section>
 {% endblock content %}

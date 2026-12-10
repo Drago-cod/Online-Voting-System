@@ -2,11 +2,11 @@ from django.shortcuts import render, redirect, reverse
 from account.views import account_login
 from .models import Position, Candidate, Voter, Votes
 from django.http import JsonResponse
+from django.utils.html import escape
 from django.utils.text import slugify
 from django.contrib import messages
 from django.conf import settings
 from .forms import StudentDocumentsForm
-from django.http import JsonResponse
 import requests
 import json
 # Create your views here.
@@ -19,71 +19,137 @@ def index(request):
     # return render(request, "voting/login.html", context)
 
 
+def _format_position_label(name):
+    cleaned = (name or '').replace('-', ' ').replace('_', ' ')
+    return ' '.join(word.capitalize() for word in cleaned.split())
+
+
+def _candidate_initials(fullname):
+    parts = [part for part in (fullname or '').strip().split() if part]
+    if not parts:
+        return 'CN'
+    if len(parts) == 1:
+        return parts[0][:2].upper()
+    return (parts[0][0] + parts[-1][0]).upper()
+
+
 def generate_ballot(display_controls=False):
     positions = Position.objects.order_by('priority').all()
+    total_positions = positions.count()
     output = ""
-    candidates_data = ""
     num = 1
-    # return None
+
     for position in positions:
-        name = position.name
-        position_name = slugify(name)
+        display_name = escape(_format_position_label(position.name))
+        position_name = slugify(position.name)
         candidates = Candidate.objects.filter(position=position)
-        
-        instruction = ""
+        candidates_data = ""
+
+        if position.max_vote > 1:
+            instruction = f"Select your preferred candidate (max {position.max_vote})"
+            input_name = f"{position_name}[]"
+        else:
+            instruction = "Select one candidate for this position"
+            input_name = position_name
 
         for candidate in candidates:
-            if position.max_vote > 1:
-                instruction = "Select only one candidate " + \
-                    str(position.max_vote) + " candidates"
-                input_box = '<input type="radio" value="'+str(candidate.id)+'" class="flat-red ' + \
-                    position_name+'" name="' + \
-                    position_name+"[]" + '">'
+            safe_fullname = escape(candidate.fullname)
+            safe_bio = escape(candidate.bio or "No platform statement provided.")
+            initials = escape(_candidate_initials(candidate.fullname))
+            photo_url = escape(candidate.photo.url) if candidate.photo else ""
+            input_id = f"cand_{position.id}_{candidate.id}"
+
+            if photo_url:
+                avatar_html = (
+                    f'<img src="{photo_url}" alt="{safe_fullname}" '
+                    f'class="h-12 w-12 rounded-full object-cover ring-2 ring-slate-200 shrink-0" '
+                    f'onerror="this.style.display=\'none\'; this.nextElementSibling.classList.remove(\'hidden\'); this.nextElementSibling.classList.add(\'flex\');">'
+                    f'<span class="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 ring-2 ring-slate-200">{initials}</span>'
+                )
             else:
-                instruction = "You may select up to"
-                input_box = '<input value="'+str(candidate.id)+'" type="radio" class="flat-red ' + \
-                    position_name+'" name="'+position_name+'">'
-            image = "/media/" + str(candidate.photo)
-            candidates_data = candidates_data + '<li>' + input_box + '<button type="button" class="btn btn-primary btn-sm btn-flat clist platform" data-fullname="'+candidate.fullname+'" data-bio="'+candidate.bio+'"><i class="fa fa-search"></i> Platform</button><img src="' + \
-                image+'" height="100px" width="100px" class="clist"><span class="cname clist">' + \
-                candidate.fullname+'</span></li>'
-        up = ''
-        if position.priority == 1:
-            up = 'disabled'
-        down = ''
-        if position.priority == positions.count():
-            down = 'disabled'
-        output = output + f"""<div class="row">	<div class="col-xs-12"><div class="box box-solid" id="{position.id}">
-             <div class="box-header with-border">
-            <h3 class="box-title"><b>{name}</b></h3>"""
+                avatar_html = (
+                    f'<span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 ring-2 ring-slate-200">{initials}</span>'
+                )
 
+            candidates_data += (
+                f'<li class="ballot-option">'
+                f'<div class="group relative flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3.5 transition-all hover:border-slate-300 hover:bg-slate-50/70 has-[:checked]:border-[#EAB308] has-[:checked]:bg-amber-50/40 has-[:checked]:ring-2 has-[:checked]:ring-[#EAB308]/25">'
+                f'<label for="{input_id}" class="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5">'
+                f'<input id="{input_id}" type="radio" value="{candidate.id}" name="{input_name}" '
+                f'class="flat-red {position_name} h-4 w-4 shrink-0 cursor-pointer accent-[#EAB308] border-slate-300 text-[#EAB308] focus:ring-[#EAB308]">'
+                f'{avatar_html}'
+                f'<div class="min-w-0">'
+                f'<p class="cname truncate text-sm font-semibold text-slate-900">{safe_fullname}</p>'
+                f'<p class="mt-0.5 text-xs text-slate-500">Official nominee</p>'
+                f'</div>'
+                f'</label>'
+                f'<button type="button" class="platform inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900" '
+                f'data-fullname="{safe_fullname}" data-bio="{safe_bio}">'
+                f'<i data-lucide="file-text" class="h-3.5 w-3.5 text-slate-400"></i>'
+                f'<span>Platform</span>'
+                f'</button>'
+                f'</div>'
+                f'</li>'
+            )
+
+        if not candidates_data:
+            candidates_data = (
+                '<li class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center text-xs text-slate-500">'
+                'No candidates registered for this position yet.'
+                '</li>'
+            )
+
+        up_disabled = 'disabled' if position.priority == 1 else ''
+        down_disabled = 'disabled' if position.priority == total_positions else ''
+
+        controls_html = ""
         if display_controls:
-            output = output + f""" <div class="pull-right box-tools">
-        <button type="button" class="btn btn-default btn-sm moveup" data-id="{position.id}" {up}><i class="fa fa-arrow-up"></i> </button>
-        <button type="button" class="btn btn-default btn-sm movedown" data-id="{position.id}" {down}><i class="fa fa-arrow-down"></i></button>
-        </div>"""
+            controls_html = f"""
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="moveup inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40" data-id="{position.id}" title="Move position up" {up_disabled}>
+                <i data-lucide="arrow-up" class="h-4 w-4"></i>
+              </button>
+              <button type="button" class="movedown inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40" data-id="{position.id}" title="Move position down" {down_disabled}>
+                <i data-lucide="arrow-down" class="h-4 w-4"></i>
+              </button>
+            </div>"""
 
-        output = output + f"""</div>
-        <div class="box-body">
-        <p>{instruction}
-        <span class="pull-right">
-        <button type="button" class="btn btn-success btn-sm btn-flat reset" data-desc="{position_name}"><i class="fa fa-refresh"></i> Reset</button>
-        </span>
-        </p>
-        <div id="candidate_list">
-        <ul>
-        {candidates_data}
-        </ul>
-        </div>
-        </div>
-        </div>
-        </div>
-        </div>
-        """
+        output += f"""
+        <article class="ballot-position-card mb-5 rounded-[12px] border border-[#E2E8F0] bg-white shadow-card transition-all" id="{position.id}">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+            <div class="flex min-w-0 items-center gap-3">
+              <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#111827] text-xs font-bold text-[#FACC15] tabular-nums">{num}</span>
+              <div class="min-w-0">
+                <h3 class="font-display text-base font-bold tracking-tight text-slate-900 truncate">{display_name}</h3>
+                <p class="text-xs text-slate-500">{instruction}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              {controls_html}
+              <button type="button" class="reset inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900" data-desc="{position_name}">
+                <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+          <div class="p-6">
+            <ul class="space-y-3 list-none p-0 m-0">
+              {candidates_data}
+            </ul>
+          </div>
+        </article>"""
+
         position.priority = num
         position.save()
         num = num + 1
-        candidates_data = ''
+
+    if not output:
+        output = (
+            '<div class="rounded-[12px] border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-card">'
+            '<p class="text-sm font-semibold text-slate-900">No ballot positions available</p>'
+            '<p class="mt-1 text-xs text-slate-500">Election positions and candidates will appear here once configured.</p>'
+            '</div>'
+        )
     return output
 
 
@@ -136,7 +202,8 @@ def dashboard(request):
         if user.voter.voted:  # * User has voted
             # To display election result or candidates I voted for ?
             context = {
-                'my_votes': Votes.objects.filter(voter=user.voter),
+                'my_votes': Votes.objects.filter(voter=user.voter).select_related('position', 'candidate'),
+                'page_title': 'Ballot Confirmation',
             }
             return render(request, "voting/voter/result.html", context)
         else:
@@ -171,6 +238,8 @@ def upload_student_documents(request):
     context = {
         'page_title': 'Student Document Verification',
         'voter': voter,
+        'documents_submitted': bool(voter.registration_card and voter.student_id_document),
+        'can_upload_documents': True,
         'documents_form': form,
     }
     return render(request, "voting/voter/student_verification.html", context)
@@ -307,7 +376,8 @@ def show_ballot(request):
         return redirect(reverse('voterDashboard'))
     ballot = generate_ballot(display_controls=False)
     context = {
-        'ballot': ballot
+        'ballot': ballot,
+        'page_title': 'Cast Ballot',
     }
     return render(request, "voting/voter/ballot.html", context)
 
@@ -319,21 +389,20 @@ def preview_vote(request):
             'message': ['Your student documents must be approved before voting.'],
             'list': '',
         }, status=403)
+    error = False
+    response_messages = []
+    output = ""
     if request.method != 'POST':
         error = True
-        response = "Please browse the system properly"
+        response_messages.append("Please browse the system properly")
     else:
-        output = ""
         form = dict(request.POST)
-        # We don't need to loop over CSRF token
         form.pop('csrfmiddlewaretoken', None)
-        error = False
-        data = []
-        positions = Position.objects.all()
+        positions = Position.objects.order_by('priority').all()
         for position in positions:
             max_vote = position.max_vote
             pos = slugify(position.name)
-            pos_id = position.id
+            pos_label = escape(_format_position_label(position.name))
             if position.max_vote > 1:
                 this_key = pos + "[]"
                 form_position = form.get(this_key)
@@ -341,54 +410,53 @@ def preview_vote(request):
                     continue
                 if len(form_position) > max_vote:
                     error = True
-                    response = "You can only choose " + \
-                        str(max_vote) + " candidates for " + position.name
+                    response_messages.append(
+                        f"You can only choose {max_vote} candidates for {position.name}"
+                    )
                 else:
-                    # for key, value in form.items():
-                    start_tag = f"""
-                       <div class='row votelist' style='padding-bottom: 2px'>
-		                      	<span class='col-sm-4'><span class='pull-right'><b>{position.name} :</b></span></span>
-		                      	<span class='col-sm-8'>
-                                <ul style='list-style-type:none; margin-left:-40px'>
-                                
-                    
-                    """
-                    end_tag = "</ul></span></div><hr/>"
-                    data = ""
+                    items_html = ""
                     for form_candidate_id in form_position:
                         try:
                             candidate = Candidate.objects.get(
                                 id=form_candidate_id, position=position)
-                            data += f"""
-		                      	<li><i class="fa fa-check-square-o"></i> {candidate.fullname}</li>
-                            """
-                        except:
+                            items_html += (
+                                f'<li class="flex items-center gap-2 text-sm font-semibold text-slate-900">'
+                                f'<span class="inline-block h-2 w-2 rounded-full bg-[#EAB308]"></span>'
+                                f'{escape(candidate.fullname)}</li>'
+                            )
+                        except Exception:
                             error = True
-                            response = "Please, browse the system properly"
-                    output += start_tag + data + end_tag
+                            response_messages.append("Please, browse the system properly")
+                    output += (
+                        f'<div class="flex flex-col gap-1.5 border-b border-slate-100 py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">'
+                        f'<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{pos_label}</span>'
+                        f'<ul class="space-y-1 list-none p-0 m-0">{items_html}</ul>'
+                        f'</div>'
+                    )
             else:
                 this_key = pos
                 form_position = form.get(this_key)
                 if form_position is None:
                     continue
-                # Max Vote == 1
                 try:
                     form_position = form_position[0]
                     candidate = Candidate.objects.get(
                         position=position, id=form_position)
-                    output += f"""
-                            <div class='row votelist' style='padding-bottom: 2px'>
-		                      	<span class='col-sm-4'><span class='pull-right'><b>{position.name} :</b></span></span>
-		                      	<span class='col-sm-8'><i class="fa fa-check-circle-o"></i> {candidate.fullname}</span>
-		                    </div>
-                      <hr/>
-                    """
-                except Exception as e:
+                    output += (
+                        f'<div class="flex flex-col gap-1.5 border-b border-slate-100 py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">'
+                        f'<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{pos_label}</span>'
+                        f'<span class="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">'
+                        f'<span class="inline-block h-2 w-2 rounded-full bg-[#EAB308]"></span>'
+                        f'{escape(candidate.fullname)}</span>'
+                        f'</div>'
+                    )
+                except Exception:
                     error = True
-                    response = "Please, browse the system properly"
+                    response_messages.append("Please, browse the system properly")
     context = {
         'error': error,
-        'list': output
+        'message': response_messages,
+        'list': output,
     }
     return JsonResponse(context, safe=False)
 

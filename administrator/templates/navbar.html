@@ -1,49 +1,120 @@
 {% load static %}
-<header class="main-header">
-  <!-- Logo -->
-  <a href="{% url 'adminDashboard' %}" class="logo">
-    <!-- mini logo for sidebar mini 50x50 pixels -->
-    <span class="logo-mini"><img src="{% static 'images/brand-logo.jpeg' %}" alt=""></span>
-    <!-- logo for regular state and mobile devices -->
-    <span class="logo-lg"><img src="{% static 'images/brand-logo.jpeg' %}" alt=""><b>Voting System</b></span>
-  </a>
-  <!-- Header Navbar: style can be found in header.less -->
-  <nav class="navbar navbar-static-top">
-    <!-- Sidebar toggle button-->
-    <a href="#" class="sidebar-toggle" data-toggle="push-menu" role="button">
-      <span class="sr-only">Toggle navigation</span>
-    </a>
+<header class="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
 
-    <div class="navbar-custom-menu">
-      <ul class="nav navbar-nav">
-        <!-- User Account: style can be found in dropdown.less -->
-        <li class="dropdown user user-menu">
-          <a href="#" class="dropdown-toggle" data-toggle="dropdown">
-            <img src="{% static 'images/userplaceholder.png' %}" class="user-image" alt="User Image">
-            <span class="hidden-xs">{{ request.user }}</span>
-          </a>
-          <ul class="dropdown-menu">
-            <!-- User image -->
-            <li class="user-header">
-              <img src="{% static 'images/userplaceholder.png' %}" class="img-circle" alt="User Image">
+  <!-- Left: Sidebar Toggle + Page Title & Breadcrumb -->
+  <div class="flex min-w-0 items-center gap-3 sm:gap-4">
+    <button id="sidebar-toggle-btn"
+            type="button"
+            aria-label="Toggle navigation sidebar"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600 shadow-card transition-colors hover:bg-slate-50 hover:text-slate-900">
+      <i data-lucide="panel-left" class="h-[18px] w-[18px]"></i>
+    </button>
 
-              <p>
-                System User                <small>Member since 2021</small>
-              </p>
-            </li>
-            <li class="user-footer">
-              <div class="pull-left">
-                <a href="#profile" data-toggle="modal" class="btn btn-primary btn-flat" id="admin_profile">Update</a>
-              </div>
-              <div class="pull-right">
-                <a href="{% url 'account_logout' %}" class="btn btn-danger btn-flat">Logout</a>
-              </div>
-            </li>
-          </ul>
-        </li>
-      </ul>
+    <div class="hidden h-5 w-px bg-[#E2E8F0] sm:block" aria-hidden="true"></div>
+
+    <div class="min-w-0">
+      <div class="flex items-center gap-2.5">
+        <h1 class="truncate font-display text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+          {{ page_title|default:"Dashboard" }}
+        </h1>
+      </div>
+      <nav aria-label="Breadcrumb" class="hidden items-center gap-1.5 text-xs text-slate-500 sm:flex">
+        <a href="{% if request.user.user_type == '1' %}{% url 'adminDashboard' %}{% else %}{% url 'voterDashboard' %}{% endif %}"
+           class="transition-colors hover:text-slate-800">Home</a>
+        <i data-lucide="chevron-right" class="h-3.5 w-3.5 text-slate-400"></i>
+        <span class="font-medium text-slate-700">{{ page_title|default:"Dashboard" }}</span>
+      </nav>
     </div>
-  </nav>
+  </div>
+
+  <!-- Right: Live Election Status Pill + Refresh + Profile Dropdown -->
+  <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+
+    <!-- Live Election Status Pill -->
+    <div class="inline-flex items-center gap-2 rounded-full border border-emerald-200/90 bg-emerald-50/90 px-2.5 py-1.5 text-xs font-medium text-emerald-800 sm:px-3.5">
+      <span class="relative flex h-2 w-2 shrink-0">
+        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+        <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+      </span>
+      <span class="font-semibold text-emerald-900">Polls Open</span>
+      <span class="hidden text-emerald-400 md:inline">•</span>
+      <span id="poll-countdown" class="hidden font-medium text-emerald-700 tabular-nums md:inline">04:12:30 remaining</span>
+    </div>
+
+    <!-- Refresh Icon Button -->
+    <button id="refresh-dashboard-btn"
+            type="button"
+            title="Refresh page"
+            aria-label="Refresh page"
+            class="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600 shadow-card transition-colors hover:bg-slate-50 hover:text-slate-900">
+      <i id="refresh-icon" data-lucide="refresh-cw" class="h-4 w-4"></i>
+    </button>
+
+    <!-- Profile Dropdown -->
+    <div class="relative" id="profile-dropdown-wrapper">
+      <button id="profile-dropdown-btn"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              class="flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] bg-white py-1.5 pl-2 pr-2.5 text-left shadow-card transition-colors hover:bg-slate-50">
+        <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#111827] text-[11px] font-semibold text-[#FACC15] ring-1 ring-[#EAB308]/40">
+          <img src="{% static 'images/userplaceholder.png' %}"
+               alt="{{ nav_user_name }}"
+               class="h-full w-full object-cover"
+               onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+          <span class="hidden">{{ nav_user_initials }}</span>
+        </span>
+        <span class="hidden max-w-[140px] truncate text-xs font-semibold text-slate-800 md:block">
+          {{ nav_user_name|default:"System Administrator" }}
+        </span>
+        <i data-lucide="chevron-down" class="h-3.5 w-3.5 text-slate-400"></i>
+      </button>
+
+      <!-- Dropdown Menu -->
+      <div id="profile-dropdown-menu"
+           role="menu"
+           class="absolute right-0 mt-2 hidden w-60 origin-top-right rounded-[12px] border border-[#E2E8F0] bg-white p-1.5 shadow-lg ring-1 ring-slate-900/5">
+        <div class="border-b border-slate-100 px-3 py-2.5">
+          <p class="truncate text-xs font-semibold text-slate-900">{{ nav_user_name|default:"System Administrator" }}</p>
+          <p class="mt-0.5 truncate text-[11px] text-slate-500">{{ request.user.email|default:"admin@election.local" }}</p>
+        </div>
+        {% if request.user.user_type == '1' %}
+        <div class="py-1">
+          <button type="button"
+                  data-modal-open="config"
+                  role="menuitem"
+                  class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900">
+            <i data-lucide="type" class="h-3.5 w-3.5 text-slate-400"></i>
+            Configure Election Title
+          </button>
+          <a href="{% url 'printResult' %}"
+             role="menuitem"
+             class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900">
+            <i data-lucide="file-down" class="h-3.5 w-3.5 text-slate-400"></i>
+            Export Official PDF
+          </a>
+          <a href="{% url 'studentVerifications' %}"
+             role="menuitem"
+             class="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="badge-check" class="h-3.5 w-3.5 text-slate-400"></i>
+              Student Verifications
+            </span>
+            {% if pending_verifications_count > 0 %}
+            <span class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 tabular-nums">{{ pending_verifications_count }}</span>
+            {% endif %}
+          </a>
+        </div>
+        {% endif %}
+        <div class="border-t border-slate-100 pt-1">
+          <a href="{% url 'account_logout' %}"
+             role="menuitem"
+             class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#DC2626] transition-colors hover:bg-red-50">
+            <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+            Sign out
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 </header>
- 
-{% include "bio.html" %}

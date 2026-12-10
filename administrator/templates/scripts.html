@@ -1,77 +1,321 @@
-{% load static %}
-    <!-- jQuery 3 -->
-    <script src="{% static 'bower_components/jquery/dist/jquery.min.js' %}"></script>
-    <script src="{% static 'bower_components/jquery-ui/jquery-ui.min.js' %}"></script>
-    <!-- Bootstrap 3.3.7 -->
-    <script src="{% static 'bower_components/bootstrap/dist/js/bootstrap.min.js' %}"></script>
-    <!-- iCheck 1.0.1 -->
-    <script src="{% static 'plugins/iCheck/icheck.min.js' %}"></script>
-    <script src="{% static 'bower_components/moment/moment.js' %}"></script>
-    <!-- DataTables -->
-    <script src="{% static 'bower_components/datatables.net/js/jquery.dataTables.min.js' %}"></script>
-    <script src="{% static 'bower_components/datatables.net-bs/js/dataTables.bootstrap.min.js' %}"></script>
-    <!-- SlimScroll -->
-    <script src="{% static 'bower_components/jquery-slimscroll/jquery.slimscroll.min.js' %}"></script>
-    <!-- FastClick -->
-    <script src="{% static 'bower_components/fastclick/lib/fastclick.js' %}"></script>
-    <!-- AdminLTE App -->
-    <script src="{% static 'dist/js/adminlte.min.js' %}"></script>
-    <!-- Data Table Initialize -->
-    <script src="{% static 'toastr/toastr.min.js' %}"></script>
-    <script>
-      $(function () {
-        $('#example1').DataTable()
-        var bookTable = $('#booklist').DataTable({
-          'paging'      : true,
-          'lengthChange': false,
-          'searching'   : true,
-          'ordering'    : true,
-          'info'        : false,
-          'autoWidth'   : false
-        })
-    
-        $('#searchBox').on('keyup', function(){
-          bookTable.search(this.value).draw();
-      });
-    
-      })
-      
-    </script>
+<script>
+  (function () {
+    // 1. Initialize Lucide icons
+    function refreshIcons() {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+    window.OVSRefreshIcons = refreshIcons;
+    refreshIcons();
 
-    <script>
-      $(function(){
-        /** add active class and stay opened when selected */
-        var url = window.location;
-      
-        // for sidebar menu entirely but not cover treeview
-        $('ul.sidebar-menu a').filter(function() {
-            return this.href == url;
-        }).parent().addClass('active');
-      
-        // for treeview
-        $('ul.treeview-menu a').filter(function() {
-            return this.href == url;
-        }).parentsUntil(".sidebar-menu > .treeview-menu").addClass('active');
+    // 2. Sidebar collapse (desktop) & slide-over drawer (mobile)
+    const body = document.body;
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('mobile-backdrop');
+    const toggleBtn = document.getElementById('sidebar-toggle-btn');
+    const mobileCloseBtn = document.getElementById('mobile-close-sidebar');
+    const STORAGE_KEY = 'ovs_admin_sidebar_collapsed';
 
-        $(document).on('click', function(event) {
-          if (window.innerWidth <= 767
-              && document.body.classList.contains('sidebar-open')
-              && !$(event.target).closest('.main-sidebar, .sidebar-toggle').length) {
-            $('[data-toggle="push-menu"]').pushMenu('toggle');
+    function isDesktop() {
+      return window.innerWidth >= 1024;
+    }
+
+    function openMobileSidebar() {
+      if (!sidebar || !backdrop) return;
+      sidebar.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      if (!sidebar || !backdrop) return;
+      sidebar.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+    }
+
+    try {
+      if (localStorage.getItem(STORAGE_KEY) === 'true' && isDesktop()) {
+        body.classList.add('sidebar-collapsed');
+      }
+    } catch (e) {}
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        if (isDesktop()) {
+          body.classList.toggle('sidebar-collapsed');
+          try {
+            localStorage.setItem(STORAGE_KEY, body.classList.contains('sidebar-collapsed') ? 'true' : 'false');
+          } catch (e) {}
+        } else {
+          if (sidebar && sidebar.classList.contains('-translate-x-full')) {
+            openMobileSidebar();
+          } else {
+            closeMobileSidebar();
           }
-        });
-      
+        }
       });
-      </script>
-     {% if messages %}
-        {% for message in messages  %}
-    
-        <!-- <script>
-            swal("{{ message.tags|title }}", "{{ message }}", "{{ message.tags }}");
-        </script> -->
-    
-        <script>
-            toastr.{{ message.tags }}('{{ message }}', '{{ message.tags|title }}');
-        </script>
-        {% endfor %}
-        {% endif %}
+    }
+
+    if (mobileCloseBtn) mobileCloseBtn.addEventListener('click', closeMobileSidebar);
+    if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+    window.addEventListener('resize', function () {
+      if (!sidebar || !backdrop) return;
+      if (isDesktop()) {
+        backdrop.classList.add('hidden');
+        sidebar.classList.remove('-translate-x-full');
+      } else if (!backdrop.classList.contains('hidden')) {
+        openMobileSidebar();
+      } else {
+        sidebar.classList.add('-translate-x-full');
+      }
+    });
+
+    // 3. Profile dropdown
+    const profileBtn = document.getElementById('profile-dropdown-btn');
+    const profileMenu = document.getElementById('profile-dropdown-menu');
+    const profileWrapper = document.getElementById('profile-dropdown-wrapper');
+
+    function closeDropdown() {
+      if (!profileMenu) return;
+      profileMenu.classList.add('hidden');
+      if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    if (profileBtn && profileMenu) {
+      profileBtn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        const willOpen = profileMenu.classList.contains('hidden');
+        profileMenu.classList.toggle('hidden', !willOpen);
+        profileBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+    }
+
+    document.addEventListener('click', function (event) {
+      if (profileWrapper && !profileWrapper.contains(event.target)) {
+        closeDropdown();
+      }
+    });
+
+    // 4. Unified Modal Engine (OVSModal)
+    const OVSModal = {
+      open: function (id) {
+        closeDropdown();
+        if (!isDesktop()) closeMobileSidebar();
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+        const focusTarget = modal.querySelector('input:not([type="hidden"]), textarea, select, button[type="submit"]');
+        if (focusTarget) {
+          setTimeout(function () { focusTarget.focus(); }, 40);
+        }
+      },
+      close: function (id) {
+        const modal = typeof id === 'string' ? document.getElementById(id) : id;
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        const anyOpen = document.querySelector('.ovs-modal.flex');
+        if (!anyOpen) {
+          document.body.classList.remove('overflow-hidden');
+        }
+      },
+      closeAll: function () {
+        document.querySelectorAll('.ovs-modal.flex').forEach(function (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+        document.body.classList.remove('overflow-hidden');
+      },
+    };
+    window.OVSModal = OVSModal;
+
+    document.addEventListener('click', function (event) {
+      const openTrigger = event.target.closest('[data-modal-open]');
+      if (openTrigger) {
+        event.preventDefault();
+        OVSModal.open(openTrigger.getAttribute('data-modal-open'));
+        return;
+      }
+
+      const closeTrigger = event.target.closest('[data-modal-close]');
+      if (closeTrigger) {
+        event.preventDefault();
+        const parentModal = closeTrigger.closest('.ovs-modal');
+        if (parentModal) OVSModal.close(parentModal);
+        return;
+      }
+
+      if (event.target.hasAttribute('data-modal-backdrop')) {
+        const parentModal = event.target.closest('.ovs-modal');
+        if (parentModal) OVSModal.close(parentModal);
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeDropdown();
+        OVSModal.closeAll();
+        if (!isDesktop()) closeMobileSidebar();
+      }
+    });
+
+    // 5. Unified Toast Engine (OVSToast)
+    function ensureToastStack() {
+      let stack = document.getElementById('toast-stack');
+      if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'toast-stack';
+        stack.className = 'fixed right-4 top-20 z-50 flex w-full max-w-sm flex-col gap-2 pointer-events-none';
+        document.body.appendChild(stack);
+      }
+      return stack;
+    }
+
+    const OVSToast = {
+      show: function (message, type, title) {
+        const tone = type || 'info';
+        const heading = title || (tone === 'error' ? 'Error' : tone === 'success' ? 'Success' : 'Notice');
+        const borderClass = tone === 'error'
+          ? 'border-red-200'
+          : tone === 'success'
+            ? 'border-emerald-200'
+            : 'border-[#E2E8F0]';
+        const iconBgClass = tone === 'error'
+          ? 'bg-red-50 text-[#DC2626]'
+          : tone === 'success'
+            ? 'bg-emerald-50 text-emerald-600'
+            : 'bg-amber-50 text-amber-600';
+        const iconName = tone === 'error'
+          ? 'alert-circle'
+          : tone === 'success'
+            ? 'check-circle-2'
+            : 'info';
+
+        const stack = ensureToastStack();
+        const toast = document.createElement('div');
+        toast.className = 'toast-item pointer-events-auto flex items-start gap-3 rounded-[12px] border ' + borderClass + ' bg-white px-4 py-3 shadow-lg transition-opacity duration-300';
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ' + iconBgClass;
+        iconWrap.innerHTML = '<i data-lucide="' + iconName + '" class="h-3.5 w-3.5"></i>';
+
+        const bodyWrap = document.createElement('div');
+        bodyWrap.className = 'min-w-0 flex-1';
+        const titleEl = document.createElement('p');
+        titleEl.className = 'text-xs font-semibold text-slate-900';
+        titleEl.textContent = heading;
+        const msgEl = document.createElement('p');
+        msgEl.className = 'mt-0.5 text-xs text-slate-600';
+        msgEl.textContent = message;
+        bodyWrap.appendChild(titleEl);
+        bodyWrap.appendChild(msgEl);
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'text-slate-400 hover:text-slate-600';
+        closeBtn.setAttribute('aria-label', 'Dismiss notification');
+        closeBtn.innerHTML = '<i data-lucide="x" class="h-3.5 w-3.5"></i>';
+        closeBtn.addEventListener('click', function () { toast.remove(); });
+
+        toast.appendChild(iconWrap);
+        toast.appendChild(bodyWrap);
+        toast.appendChild(closeBtn);
+        stack.appendChild(toast);
+        refreshIcons();
+
+        setTimeout(function () {
+          toast.style.opacity = '0';
+          setTimeout(function () { toast.remove(); }, 320);
+        }, 5000);
+      },
+    };
+    window.OVSToast = OVSToast;
+
+    // Auto-dismiss server-rendered flash toasts
+    document.querySelectorAll('#toast-stack .toast-item').forEach(function (item) {
+      setTimeout(function () {
+        item.style.transition = 'opacity 300ms ease';
+        item.style.opacity = '0';
+        setTimeout(function () { item.remove(); }, 320);
+      }, 5000);
+    });
+
+    // 6. Client-side Table Search Filter (declarative via data-table-search)
+    document.querySelectorAll('[data-table-search]').forEach(function (input) {
+      const targetId = input.getAttribute('data-table-search');
+      const table = document.getElementById(targetId);
+      if (!table) return;
+      const counterEl = document.querySelector('[data-table-count="' + targetId + '"]');
+      const emptyRow = table.querySelector('tr[data-empty-filter]');
+
+      input.addEventListener('input', function () {
+        const query = input.value.trim().toLowerCase();
+        const rows = table.querySelectorAll('tbody tr[data-row]');
+        let visible = 0;
+
+        rows.forEach(function (row) {
+          const text = row.textContent.toLowerCase();
+          const match = !query || text.indexOf(query) !== -1;
+          row.classList.toggle('hidden', !match);
+          if (match) visible += 1;
+        });
+
+        if (emptyRow) {
+          emptyRow.classList.toggle('hidden', !(rows.length > 0 && visible === 0));
+        }
+        if (counterEl) {
+          counterEl.textContent = visible + ' of ' + rows.length;
+        }
+      });
+    });
+
+    // 7. Refresh Button
+    const refreshBtn = document.getElementById('refresh-dashboard-btn');
+    const refreshIcon = document.getElementById('refresh-icon');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function () {
+        if (refreshIcon) {
+          refreshIcon.classList.add('animate-spin-once');
+        }
+        setTimeout(function () {
+          window.location.reload();
+        }, 220);
+      });
+    }
+
+    // 8. Live Polls Countdown Timer
+    const countdownEl = document.getElementById('poll-countdown');
+    if (countdownEl) {
+      const END_KEY = 'ovs_polls_close_epoch_ms';
+      const DEFAULT_REMAINING_MS = ((4 * 60 + 12) * 60 + 30) * 1000;
+      let endTime = Date.now() + DEFAULT_REMAINING_MS;
+
+      try {
+        const saved = parseInt(sessionStorage.getItem(END_KEY), 10);
+        if (saved && saved > Date.now()) {
+          endTime = saved;
+        } else {
+          sessionStorage.setItem(END_KEY, String(endTime));
+        }
+      } catch (e) {}
+
+      function pad(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function updateTimer() {
+        const diffSec = Math.max(0, Math.floor((endTime - Date.now()) / 1000));
+        const hours = Math.floor(diffSec / 3600);
+        const minutes = Math.floor((diffSec % 3600) / 60);
+        const seconds = diffSec % 60;
+        countdownEl.textContent = pad(hours) + ':' + pad(minutes) + ':' + pad(seconds) + ' remaining';
+      }
+
+      updateTimer();
+      setInterval(updateTimer, 1000);
+    }
+  })();
+</script>

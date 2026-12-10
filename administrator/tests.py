@@ -95,3 +95,99 @@ class AdminDashboardTests(TestCase):
         self.assertContains(response, 'Export PDF / Print')
         self.assertContains(response, reverse('printResult'))
         self.assertContains(response, reverse('ballot_title'))
+
+    def test_all_admin_pages_use_modern_design_system(self):
+        position = Position.objects.create(
+            name='Guild-president', max_vote=1, priority=1)
+        Candidate.objects.create(
+            fullname='Daniel Joshic', bio='Service first', position=position)
+
+        admin_routes = [
+            ('adminDashboard', 'Votes Tally'),
+            ('viewVotes', 'Recorded Votes'),
+            ('adminViewVoters', 'Registered Voters'),
+            ('studentVerifications', 'Student Document Verification'),
+            ('viewPositions', 'Election Positions'),
+            ('viewCandidates', 'Election Candidates'),
+            ('ballot_position', 'Ballot Position Order'),
+        ]
+
+        for route_name, expected_heading in admin_routes:
+            with self.subTest(route=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, expected_heading)
+                self.assertContains(response, 'cdn.tailwindcss.com')
+                self.assertContains(response, 'lucide.min.js')
+                self.assertNotContains(response, 'AdminLTE')
+                self.assertNotContains(response, 'bower_components')
+
+        ballot_json = self.client.get(reverse('fetch_ballot'))
+        self.assertEqual(ballot_json.status_code, 200)
+        ballot_html = ballot_json.json()
+        self.assertIn('Guild President', ballot_html)
+        self.assertIn('Daniel Joshic', ballot_html)
+        self.assertNotIn('box-solid', ballot_html)
+
+    def test_auth_and_voter_pages_use_modern_design_system(self):
+        self.client.logout()
+        for route_name, expected_text in [
+            ('account_login', 'Sign in to your account'),
+            ('account_register', 'Create your student voter profile'),
+        ]:
+            with self.subTest(route=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, expected_text)
+                self.assertContains(response, 'cdn.tailwindcss.com')
+                self.assertNotContains(response, 'AdminLTE')
+
+        User = get_user_model()
+        position = Position.objects.create(
+            name='Guild-president', max_vote=1, priority=1)
+        candidate = Candidate.objects.create(
+            fullname='Daniel Joshic', bio='Vision', position=position)
+
+        voter_user = User.objects.create_user(
+            email='modern-voter@example.com',
+            password='Safe-voter-password-2026',
+            first_name='Ada',
+            last_name='Lovelace',
+        )
+        voter = Voter.objects.create(
+            admin=voter_user,
+            phone='07000000099',
+            verification_status=Voter.VERIFICATION_APPROVED,
+            verified=True,
+            otp='0000',
+        )
+        self.client.force_login(voter_user)
+
+        for route_name, expected_text in [
+            ('voterVerify', 'Verify Your Identity'),
+            ('show_ballot', 'Official Digital Ballot'),
+        ]:
+            with self.subTest(route=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, expected_text)
+                self.assertContains(response, 'cdn.tailwindcss.com')
+                self.assertNotContains(response, 'AdminLTE')
+
+        preview = self.client.post(
+            reverse('preview_vote'),
+            {'guild-president': str(candidate.id)},
+        )
+        self.assertEqual(preview.status_code, 200)
+        self.assertFalse(preview.json()['error'])
+        self.assertIn('Daniel Joshic', preview.json()['list'])
+
+        Votes.objects.create(voter=voter, position=position, candidate=candidate)
+        voter.voted = True
+        voter.save()
+        result_page = self.client.get(reverse('voterDashboard'))
+        self.assertEqual(result_page.status_code, 200)
+        self.assertContains(result_page, 'You have already voted for this election!')
+        self.assertContains(result_page, 'Daniel Joshic')
+        self.assertContains(result_page, 'cdn.tailwindcss.com')
+        self.assertNotContains(result_page, 'AdminLTE')

@@ -86,10 +86,18 @@ class PrintView(PDFView):
                             winner = "Winner : " + winner['name']
             print("Candidate Data For  ", str(
                 position.name), " = ", str(candidate_data))
-            position_data[position.name] = {
-                'candidate_data': candidate_data, 'winner': winner, 'max_vote': position.max_vote}
+            position_data[_format_position_title(position.name)] = {
+                'candidate_data': candidate_data,
+                'winner': winner,
+                'max_vote': position.max_vote,
+                'total_votes': sum(item['votes'] for item in candidate_data),
+            }
+        context['title'] = (title or 'E-voting').strip()
         context['positions'] = position_data
-        print(context)
+        context['generated_at'] = timezone.now()
+        context['total_voters'] = Voter.objects.count()
+        context['voted_voters'] = Voter.objects.filter(voted=True).count()
+        context['total_votes_cast'] = Votes.objects.count()
         return context
 
 
@@ -503,7 +511,7 @@ def deletePosition(request):
 
 
 def viewCandidates(request):
-    candidates = Candidate.objects.all()
+    candidates = Candidate.objects.select_related('position').all()
     form = CandidateForm(request.POST or None, request.FILES or None)
     context = {
         'candidates': candidates,
@@ -627,9 +635,11 @@ def ballot_title(request):
 
 
 def viewVotes(request):
-    votes = Votes.objects.all()
+    votes = Votes.objects.select_related('voter__admin', 'candidate', 'position').all()
     context = {
         'votes': votes,
+        'distinct_voters_count': votes.values('voter_id').distinct().count(),
+        'distinct_positions_count': votes.values('position_id').distinct().count(),
         'page_title': 'Votes'
     }
     return render(request, "admin/votes.html", context)

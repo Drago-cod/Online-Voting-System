@@ -1,57 +1,94 @@
 {% extends 'root.html' %}
+
 {% block content %}
-<section class="content">
-  <h1 class="page-header text-center title"><b>{{ TITLE }}</b></h1>
-<div class="row">
-<div class="col-sm-10 col-sm-offset-1">
+<div class="mx-auto max-w-2xl">
+  <!-- Ballot Submitted Confirmation Card -->
+  <div class="overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-white shadow-card">
+    <div class="h-1.5 w-full bg-gradient-to-r from-[#111827] via-[#EAB308] to-emerald-500"></div>
+    <div class="px-6 py-10 text-center sm:px-10">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/80">
+        <i data-lucide="check-circle-2" class="h-7 w-7"></i>
+      </div>
+      <p class="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">{{ TITLE|default:"University Election" }}</p>
+      <h2 class="mt-1 font-display text-2xl font-bold tracking-tight text-slate-900">
+        You have already voted for this election!
+      </h2>
+      <p class="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-500">
+        Thank you for participating. Your selections have been securely recorded in the official election ledger.
+      </p>
 
-<div class="alert alert-danger alert-dismissible" id="alert" style="display:none;">
-<button type="button" class="close" data-dismiss="alert"
-aria-hidden="true">&times;</button>
-<span class="message"></span>
-</div>
-
-<div class="text-center">
-  <h3>You have already voted for this election!</h3>
-  <a href="#view" data-toggle="modal" class="btn btn-flat btn-danger btn-lg"><i class="fa fa-eye"></i> View
-      Your Ballot</a>
-</div>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <button type="button"
+                data-modal-open="view"
+                class="inline-flex items-center gap-2 rounded-lg bg-[#111827] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-slate-800">
+          <i data-lucide="eye" class="h-4 w-4 text-[#EAB308]"></i>
+          <span>View Your Ballot</span>
+        </button>
+        <a href="{% url 'account_logout' %}"
+           class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50">
+          <i data-lucide="log-out" class="h-4 w-4 text-slate-400"></i>
+          <span>Sign Out</span>
+        </a>
+      </div>
     </div>
   </div>
-</section>
+</div>
 {% endblock content %}
 
 {% block modal %}
-<div class="modal fade" id="view">
-  <div class="modal-dialog">
-      <div class="modal-content">
-          <div class="modal-header">
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span></button>
-            <h4 class="modal-title"><b>Your Voted Candidates</b></h4>
-          </div>
-          <div class="modal-body">
-              <table class="table-bordered table table-hover">
-                <thead style="background-color: #222D32; color:white;">
-                <tr>
-                  <th>#</th>
-                  <th>Position</th>
-                  <th>Candidate</th>
-                </tr>
-                </thead>
-                {% for vote in my_votes  %}
-                  <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td>{{ vote.position }}</td>
-                    <td>{{ vote.candidate }}</td>
-                  </tr>
-                {% endfor %}
-              </table>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-danger btn-flat pull-left" data-dismiss="modal"><i class="fa fa-close"></i> Close</button>
-          </div>
+  <!-- View Voted Candidates Modal -->
+  <div id="view"
+       class="ovs-modal fixed inset-0 z-50 hidden items-center justify-center p-4"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="view-ballot-heading">
+    <div data-modal-backdrop class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full max-w-lg rounded-[12px] border border-[#E2E8F0] bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-200/80">
+            <i data-lucide="receipt" class="h-4 w-4"></i>
+          </span>
+          <h3 id="view-ballot-heading" class="font-display text-sm font-bold text-slate-900">Your Voted Candidates</h3>
+        </div>
+        <button type="button" data-modal-close class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
       </div>
+      <div class="overflow-x-auto p-6">
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="border-b border-[#E2E8F0] bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <th scope="col" class="w-12 px-3 py-2.5">#</th>
+              <th scope="col" class="px-3 py-2.5">Position</th>
+              <th scope="col" class="px-3 py-2.5">Candidate</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-xs">
+            {% for vote in my_votes %}
+            <tr>
+              <td class="px-3 py-3 font-medium text-slate-400 tabular-nums">{{ forloop.counter }}</td>
+              <td class="px-3 py-3 font-semibold text-slate-700">{{ vote.position }}</td>
+              <td class="px-3 py-3 font-semibold text-slate-900">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#EAB308]"></span>
+                  {{ vote.candidate }}
+                </span>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="3" class="px-3 py-6 text-center text-slate-500">No ballot selections found.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="flex justify-end rounded-b-[12px] border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+        <button type="button" data-modal-close class="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          Close
+        </button>
+      </div>
+    </div>
   </div>
-</div>
 {% endblock modal %}

@@ -1,71 +1,108 @@
 {% load static %}
 <!DOCTYPE html>
-<html>
-{% include 'header.html' %}
+<html lang="en" class="h-full antialiased">
+<head>
+  {% include 'header.html' %}
+  {% block extra_head %}{% endblock extra_head %}
+</head>
+<body class="h-full bg-[#F8FAFC] font-sans text-slate-900">
 
-<body class="hold-transition skin-blue sidebar-mini">
-  <div class="wrapper">
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-backdrop"
+       class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-[2px] transition-opacity lg:hidden"
+       aria-hidden="true"></div>
 
- {% include "navbar.html" %}
-   
- {% include "sidebar.html" %}
- 
- 
- <div class="modal fade" id="config">
-  <div class="modal-dialog">
-      <div class="modal-content">
-          <div class="modal-header">
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span></button>
-            <h4 class="modal-title"><b>Configure</b></h4>
-          </div>
-          <div class="modal-body">
-            <div class="text-center">
-                              <form class="form-horizontal" method="POST" action="{% url 'ballot_title'  %}">
-                <div class="form-group">
-                  {% csrf_token %}
-                  <label for="title" class="col-sm-3 control-label">Title</label>
+  <div class="flex min-h-screen w-full overflow-x-hidden">
+    {% include "sidebar.html" %}
 
-                  <div class="col-sm-9">
-                    <input type="text" class="form-control" required id="title" name="title" value="{{ TITLE }}">
-                  </div>
-                </div>
-            </div>
+    <!-- Main Content Shell -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      {% include "navbar.html" %}
+
+      <!-- Flash Messages Toast Stack -->
+      {% if messages %}
+      <div id="toast-stack" class="pointer-events-none fixed right-4 top-20 z-50 flex w-full max-w-sm flex-col gap-2">
+        {% for message in messages %}
+        <div class="toast-item pointer-events-auto flex items-start gap-3 rounded-[12px] border bg-white px-4 py-3 shadow-lg
+                    {% if 'error' in message.tags %}border-red-200{% elif 'success' in message.tags %}border-emerald-200{% else %}border-[#E2E8F0]{% endif %}">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full
+                       {% if 'error' in message.tags %}bg-red-50 text-[#DC2626]{% elif 'success' in message.tags %}bg-emerald-50 text-emerald-600{% else %}bg-amber-50 text-amber-600{% endif %}">
+            <i data-lucide="{% if 'error' in message.tags %}alert-circle{% elif 'success' in message.tags %}check-circle-2{% else %}info{% endif %}" class="h-3.5 w-3.5"></i>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold capitalize text-slate-900">{{ message.tags|default:"Notice" }}</p>
+            <p class="mt-0.5 text-xs text-slate-600">{{ message }}</p>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-danger btn-flat pull-left" data-dismiss="modal"><i class="fa fa-close"></i> Close</button>
-            <button type="submit" class="btn btn-success btn-flat" name="save"><i class="fa fa-save"></i> Save</button>
-            </form>
-          </div>
+          <button type="button" onclick="this.closest('.toast-item').remove()" class="text-slate-400 hover:text-slate-600" aria-label="Dismiss notification">
+            <i data-lucide="x" class="h-3.5 w-3.5"></i>
+          </button>
+        </div>
+        {% endfor %}
       </div>
+      {% endif %}
+
+      <main class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
+        <div class="flex-1">
+          {% block content %}{% endblock content %}
+        </div>
+        {% include "footer.html" %}
+      </main>
+    </div>
   </div>
-</div>
-  <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
-    <!-- Content Header (Page header) -->
-    <section class="content-header">
-      <h1>
-        {{ page_title }}
-      </h1>
-      <ol class="breadcrumb">
-        <li><a href="#"><i class="fa fa-dashboard"></i> Home</a></li>
-        <li class="active">{{ page_title }}</li>
-      </ol>
-    </section>
-  {% block content %}
-    
-  {% endblock content %}
+
+  {% if request.user.user_type == '1' %}
+  <!-- Shared Election Title Configuration Modal -->
+  <div id="config"
+       class="ovs-modal fixed inset-0 z-50 hidden items-center justify-center p-4"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="config-modal-heading">
+    <div data-modal-backdrop class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full max-w-md rounded-[12px] border border-[#E2E8F0] bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-200/80">
+            <i data-lucide="type" class="h-4 w-4"></i>
+          </span>
+          <h3 id="config-modal-heading" class="font-display text-sm font-bold text-slate-900">Configure Election Title</h3>
+        </div>
+        <button type="button" data-modal-close class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <form class="ovs-form" method="POST" action="{% url 'ballot_title' %}">
+        {% csrf_token %}
+        <div class="px-6 py-5">
+          <label for="title">Election Title</label>
+          <p class="mb-3 text-xs text-slate-500">Displayed across the admin dashboard, voter ballots, and official PDF tallies.</p>
+          <input id="title"
+                 name="title"
+                 type="text"
+                 required
+                 value="{{ TITLE|default:'University Election' }}"
+                 class="form-control">
+        </div>
+        <div class="flex items-center justify-end gap-2.5 rounded-b-[12px] border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+          <button type="button"
+                  data-modal-close
+                  class="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit"
+                  name="save"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800">
+            <i data-lucide="check" class="h-3.5 w-3.5 text-[#EAB308]"></i>
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
-{% include "footer.html" %}
-{% block modal %}
-  
-{% endblock modal %}
-</div>
-{% include "scripts.html"%}
-{% block custom_js %}
-  
-{% endblock custom_js %}
+  {% endif %}
+
+  {% block modal %}{% endblock modal %}
+  {% include "scripts.html" %}
+  {% block custom_js %}{% endblock custom_js %}
 </body>
-
-
 </html>

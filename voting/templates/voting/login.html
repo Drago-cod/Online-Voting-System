@@ -1,59 +1,103 @@
 {% extends "voting/base.html" %}
 {% load static %}
-{% block content %}
 
-<div class="login-box">
-  <div class="login-logo">
-    <img class="brand-logo" src="{% static 'images/brand-logo.jpeg' %}" alt="The Electoral Commission logo">
-    <b>Online Voting System</b>
-    <span class="brand-caption">THE ELECTORAL COMMISSION</span>
+{% block auth_title %}Sign In{% endblock auth_title %}
+
+{% block content %}
+<div class="w-full max-w-[420px]">
+  <!-- Brand Header -->
+  <div class="mb-7 flex flex-col items-center text-center">
+    <div class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-card ring-2 ring-[#EAB308]/60">
+      <img src="{% static 'images/brand-logo.jpeg' %}"
+           alt="The Electoral Commission logo"
+           class="h-full w-full rounded-xl object-contain"
+           onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex');">
+      <span class="hidden h-full w-full items-center justify-center rounded-xl bg-[#111827] text-[#EAB308]">
+        <i data-lucide="shield-check" class="h-7 w-7"></i>
+      </span>
+    </div>
+    <h1 class="mt-4 font-display text-2xl font-bold tracking-tight text-slate-900">Online Voting System</h1>
+    <p class="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700">The Electoral Commission</p>
   </div>
 
-  <div class="login-box-body">
-    <!-- <p class="login-box-msg">Sign in to start your session</p> -->
+  <!-- Sign-In Card -->
+  <div class="overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-white shadow-auth">
+    <div class="border-b border-slate-100 px-6 py-5">
+      <h2 class="font-display text-base font-bold text-slate-900">Sign in to your account</h2>
+      <p class="mt-0.5 text-xs text-slate-500">Access the {{ TITLE|default:"University Election" }} voter or administrator portal.</p>
+    </div>
 
-    <form action="{% url 'account_login' %}" method="POST">
+    <form class="ovs-form space-y-4 px-6 py-6" action="{% url 'account_login' %}" method="POST">
       {% csrf_token %}
-      <div class="form-group has-feedback">
-        <input
-          type="text"
-          class="form-control"
-          name="email"
-          placeholder="Email"
-          required
-        />
-        <span class="glyphicon glyphicon-envelope form-control-feedback"></span>
+
+      <div>
+        <label for="login-email">Email address</label>
+        <div class="relative">
+          <i data-lucide="mail" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+          <input id="login-email"
+                 type="email"
+                 name="email"
+                 autocomplete="email"
+                 placeholder="you@university.edu"
+                 required
+                 class="form-control !pl-10">
+        </div>
       </div>
-      <div class="form-group has-feedback">
-        <input
-          type="password"
-          class="form-control"
-          name="password"
-          placeholder="Password"
-          required
-        />
-        <span class="glyphicon glyphicon-lock form-control-feedback"></span>
-      </div>
-      <div class="row">
-        <div class="col-xs-4">
-          <button
-            type="submit"
-            class="btn btn-success btn-block btn-flat"
-            name="login"
-          >
-            <i class="fa fa-sign-in"></i> Log In
+
+      <div>
+        <label for="login-password">Password</label>
+        <div class="relative">
+          <i data-lucide="lock" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+          <input id="login-password"
+                 type="password"
+                 name="password"
+                 autocomplete="current-password"
+                 placeholder="Enter your password"
+                 required
+                 class="form-control !pl-10 !pr-10">
+          <button type="button"
+                  id="toggle-password"
+                  aria-label="Show password"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <i data-lucide="eye" class="h-4 w-4"></i>
           </button>
         </div>
-        <div class="pull-right col-xs-4">
-          <a
-            class="btn btn-warning btn-block btn-flat"
-            href="{% url 'account_register' %}"
-            ><i class="fa fa-user-plus"></i> Register</a
-          >
-        </div>
       </div>
+
+      <button type="submit"
+              name="login"
+              class="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#111827] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#EAB308] focus:ring-offset-2">
+        <i data-lucide="log-in" class="h-4 w-4 text-[#EAB308]"></i>
+        <span>Log In</span>
+      </button>
     </form>
+
+    <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-6 py-4 text-xs">
+      <span class="text-slate-500">New student voter?</span>
+      <a href="{% url 'account_register' %}"
+         class="inline-flex items-center gap-1 font-semibold text-slate-900 transition-colors hover:text-[#DC2626]">
+        <span>Create account</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
   </div>
 </div>
-
 {% endblock content %}
+
+{% block auth_js %}
+<script>
+  (function () {
+    const toggleBtn = document.getElementById('toggle-password');
+    const pwdInput = document.getElementById('login-password');
+    if (toggleBtn && pwdInput) {
+      toggleBtn.addEventListener('click', function () {
+        const isPwd = pwdInput.type === 'password';
+        pwdInput.type = isPwd ? 'text' : 'password';
+        toggleBtn.setAttribute('aria-label', isPwd ? 'Hide password' : 'Show password');
+        toggleBtn.innerHTML = '<i data-lucide="' + (isPwd ? 'eye-off' : 'eye') + '" class="h-4 w-4"></i>';
+        if (window.lucide) lucide.createIcons();
+      });
+    }
+  })();
+</script>
+{% endblock auth_js %}

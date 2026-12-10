@@ -1,76 +1,147 @@
 {% extends 'root.html' %}
+
 {% block content %}
-<section class="content">
-  <div class="row">
-    <div class="col-xs-10 col-xs-offset-1" id="content">
+  <!-- Page Header -->
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.1em] text-slate-400">Ballot Layout</p>
+      <h2 class="mt-1 font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Ballot Position Order</h2>
+      <p class="mt-1 text-xs text-slate-500">Preview how voters see the official ballot and reorder offices using the priority arrows.</p>
+    </div>
+    <a href="{% url 'viewPositions' %}"
+       class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-card transition-colors hover:bg-slate-50 hover:text-slate-900">
+      <i data-lucide="layers" class="h-4 w-4 text-slate-500"></i>
+      <span>Manage Positions</span>
+    </a>
+  </div>
+
+  <!-- Live Ballot Preview Container -->
+  <div class="mx-auto max-w-4xl">
+    <div id="content">
+      <div class="space-y-4">
+        <div class="h-36 animate-pulse rounded-[12px] border border-[#E2E8F0] bg-white p-6 shadow-card">
+          <div class="h-4 w-40 rounded bg-slate-200"></div>
+          <div class="mt-4 h-12 w-full rounded-lg bg-slate-100"></div>
+        </div>
+        <div class="h-36 animate-pulse rounded-[12px] border border-[#E2E8F0] bg-white p-6 shadow-card">
+          <div class="h-4 w-48 rounded bg-slate-200"></div>
+          <div class="mt-4 h-12 w-full rounded-lg bg-slate-100"></div>
+        </div>
+      </div>
     </div>
   </div>
-</section>
-
 {% endblock content %}
 
-
+{% block modal %}
+  <!-- Candidate Platform Preview Modal -->
+  <div id="bio"
+       class="ovs-modal fixed inset-0 z-50 hidden items-center justify-center p-4"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="bio-modal-heading">
+    <div data-modal-backdrop class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full max-w-md rounded-[12px] border border-[#E2E8F0] bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-200/80">
+            <i data-lucide="file-text" class="h-4 w-4"></i>
+          </span>
+          <h3 id="bio-modal-heading" class="candidate font-display text-sm font-bold text-slate-900">Candidate Platform</h3>
+        </div>
+        <button type="button" data-modal-close class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <div class="px-6 py-5">
+        <p id="plat_view" class="whitespace-pre-line text-sm leading-relaxed text-slate-600"></p>
+      </div>
+      <div class="flex justify-end rounded-b-[12px] border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+        <button type="button" data-modal-close class="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+{% endblock modal %}
 
 {% block custom_js %}
-  
 <script>
-  $(function(){
-    fetch();
-  
-    $(document).on('click', '.reset', function(e){
-      e.preventDefault();
-      var desc = $(this).data('desc');
-      $('.'+desc).iCheck('uncheck');
-    });
-  
-    $(document).on('click', '.moveup', function(e){
-      e.preventDefault();
-      var id = $(this).data('id');
-      $('#'+id).animate({
-        'marginTop' : "-300px"
-      });
-      $.ajax({
-        type: 'GET',
-        url: '{% url "update_ballot_position" 1 "up" %}'.replace(1, id),
-        dataType: 'json',
-        success: function(response){
-          if(!response.error){
-            fetch();
+  (function () {
+    const contentEl = document.getElementById('content');
+    const upTemplate = '{% url "update_ballot_position" 999999 "up" %}';
+    const downTemplate = '{% url "update_ballot_position" 999999 "down" %}';
+
+    function fetchBallot() {
+      fetch('{% url "fetch_ballot" %}')
+        .then(function (res) { return res.json(); })
+        .then(function (html) {
+          if (contentEl) {
+            contentEl.innerHTML = html;
+            if (window.OVSRefreshIcons) window.OVSRefreshIcons();
           }
-        }
-      });
-    });
-  
-    $(document).on('click', '.movedown', function(e){
-      e.preventDefault();
-      var id = $(this).data('id');
-      $('#'+id).animate({
-        'marginTop' : "+300px"
-      });
-      $.ajax({
-        type: 'GET',
-        url:  '{% url "update_ballot_position" 1 "down" %}'.replace(1, id),
-        dataType: 'json',
-        success: function(response){
-          if(!response.error){
-            fetch();
+        })
+        .catch(function () {
+          window.OVSToast.show('Unable to load ballot layout.', 'error');
+        });
+    }
+
+    function movePosition(id, direction) {
+      const template = direction === 'up' ? upTemplate : downTemplate;
+      const url = template.replace('999999', encodeURIComponent(id));
+      fetch(url)
+        .then(function (res) { return res.json(); })
+        .then(function (response) {
+          if (response.error) {
+            window.OVSToast.show(response.message || 'Cannot move position.', 'error');
+          } else {
+            window.OVSToast.show(response.message || 'Ballot order updated.', 'success');
+            fetchBallot();
           }
+        })
+        .catch(function () {
+          window.OVSToast.show('Failed to update ballot priority.', 'error');
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+      const resetBtn = event.target.closest('.reset');
+      if (resetBtn) {
+        event.preventDefault();
+        const desc = resetBtn.getAttribute('data-desc');
+        if (desc) {
+          document.querySelectorAll('.' + CSS.escape(desc)).forEach(function (input) {
+            input.checked = false;
+          });
         }
-      });
-    });
-  
-  });
-  
-  function fetch(){
-    $.ajax({
-      type: 'GET',
-      url: '{% url "fetch_ballot" %}',
-      dataType: 'json',
-      success: function(response){
-        $('#content').html(response).iCheck({checkboxClass: 'icheckbox_flat-green',radioClass: 'iradio_flat-green'});
+        return;
+      }
+
+      const upBtn = event.target.closest('.moveup');
+      if (upBtn && !upBtn.disabled) {
+        event.preventDefault();
+        movePosition(upBtn.dataset.id, 'up');
+        return;
+      }
+
+      const downBtn = event.target.closest('.movedown');
+      if (downBtn && !downBtn.disabled) {
+        event.preventDefault();
+        movePosition(downBtn.dataset.id, 'down');
+        return;
+      }
+
+      const platformBtn = event.target.closest('.platform');
+      if (platformBtn) {
+        event.preventDefault();
+        const nameEl = document.querySelector('#bio .candidate');
+        const bioEl = document.getElementById('plat_view');
+        if (nameEl) nameEl.textContent = platformBtn.dataset.fullname || 'Candidate Platform';
+        if (bioEl) bioEl.textContent = platformBtn.dataset.bio || 'No platform statement provided.';
+        window.OVSModal.open('bio');
       }
     });
-  }
-  </script>
+
+    fetchBallot();
+  })();
+</script>
 {% endblock custom_js %}
-  

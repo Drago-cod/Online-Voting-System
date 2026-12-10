@@ -1,212 +1,324 @@
 {% extends 'root.html' %}
+
 {% block content %}
-<section class="content">
-  <div class="row">
-<div class="col-xs-12">
-<div class="box">
-<div class="box-header with-border">
-  <a href="#addnew" data-toggle="modal" class="btn btn-success btn-sm btn-flat"><i
-          class="fa fa-plus"></i> Add New</a>
-</div>
-<div class="box-body table-responsive">
-  <table id="example1" class="table table-bordered table-hover table-striped">
-    <thead style="background-color: #222D32; color:white;">
-          <th>Firstname</th>
-          <th>Lastname</th>
-          <th>Email</th>
-          <th>Phone</th>
-          <th>Student verification</th>
-          <th>Action</th>
-      </thead>
-      <tbody>
-    {% for voter in voters %}
-      
-    <tr>
-      <td>{{ voter.admin.first_name }}</td>
-      <td>{{ voter.admin.last_name }}</td>
-      <td>{{ voter.admin.email }}</td>
-      <td>{{ voter.phone }}</td>
-      <td>{{ voter.get_verification_status_display }}</td>
-      
-      <td>
-        <button class='btn btn-primary btn-sm edit btn-flat' data-id='{{ voter.id }}'><i class='fa fa-edit'></i> Edit</button>
-        <button class='btn btn-danger btn-sm delete btn-flat' data-id='{{ voter.id }}'><i class='fa fa-trash'></i> Delete</button>
-      </td>
-    </tr>
-    {% endfor %}      
+  <!-- Page Header -->
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.1em] text-slate-400">Electorate Directory</p>
+      <h2 class="mt-1 font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Registered Voters</h2>
+      <p class="mt-1 text-xs text-slate-500">Manage voter profiles, contact numbers, and verification status.</p>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <button type="button"
+              data-modal-open="addnew"
+              class="inline-flex items-center gap-2 rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white shadow-card transition-colors hover:bg-slate-800">
+        <i data-lucide="user-plus" class="h-4 w-4 text-[#EAB308]"></i>
+        <span>Add New Voter</span>
+      </button>
+    </div>
+  </div>
 
-                            </tbody>
-  </table>
-</div>
-</div>
-</div>
-</div>
-</section>
+  <!-- Voters Table Card -->
+  <div class="overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-white shadow-card">
+    <div class="flex flex-col gap-3 border-b border-[#E2E8F0] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="relative w-full sm:max-w-xs">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+        <input type="search"
+               data-table-search="voters-table"
+               placeholder="Search by name, email, or phone..."
+               class="w-full rounded-lg border border-[#E2E8F0] bg-slate-50/70 py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#EAB308] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#EAB308]/20">
+      </div>
+      <span class="text-xs font-medium text-slate-500 tabular-nums">
+        Showing <span data-table-count="voters-table" class="font-semibold text-slate-800">{{ voters|length }} of {{ voters|length }}</span> voters
+      </span>
+    </div>
 
+    <div class="overflow-x-auto">
+      <table id="voters-table" class="w-full min-w-[740px] border-collapse text-left">
+        <thead>
+          <tr class="border-b border-[#E2E8F0] bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <th scope="col" class="px-6 py-3">Voter</th>
+            <th scope="col" class="px-4 py-3">Email</th>
+            <th scope="col" class="px-4 py-3">Phone</th>
+            <th scope="col" class="px-4 py-3">Student Verification</th>
+            <th scope="col" class="px-4 py-3">Ballot</th>
+            <th scope="col" class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm">
+          {% for voter in voters %}
+          <tr data-row class="transition-colors hover:bg-slate-50/80">
+            <td class="px-6 py-3.5">
+              <div class="flex items-center gap-3">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200">
+                  {{ voter.admin.first_name|slice:":1"|upper }}{{ voter.admin.last_name|slice:":1"|upper }}
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-xs font-semibold text-slate-900">{{ voter.admin.first_name }} {{ voter.admin.last_name }}</p>
+                  <p class="font-mono text-[11px] text-slate-400 tabular-nums">VOT-{{ voter.id|stringformat:"03d" }}</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 text-xs text-slate-600">{{ voter.admin.email }}</td>
+            <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-slate-700 tabular-nums">{{ voter.phone }}</td>
+            <td class="whitespace-nowrap px-4 py-3.5">
+              <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold
+                           {% if voter.verification_status == 'approved' %}bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80
+                           {% elif voter.verification_status == 'rejected' %}bg-red-50 text-[#DC2626] ring-1 ring-red-200/80
+                           {% else %}bg-amber-50 text-amber-800 ring-1 ring-amber-200/80{% endif %}">
+                <span class="h-1.5 w-1.5 rounded-full
+                             {% if voter.verification_status == 'approved' %}bg-emerald-500
+                             {% elif voter.verification_status == 'rejected' %}bg-[#DC2626]
+                             {% else %}bg-[#EAB308]{% endif %}"></span>
+                {{ voter.get_verification_status_display }}
+              </span>
+            </td>
+            <td class="whitespace-nowrap px-4 py-3.5">
+              {% if voter.voted %}
+              <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                <i data-lucide="check" class="h-3 w-3 text-emerald-600"></i>
+                Voted
+              </span>
+              {% else %}
+              <span class="text-xs text-slate-400">Pending</span>
+              {% endif %}
+            </td>
+            <td class="whitespace-nowrap px-6 py-3.5 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button"
+                        class="edit inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900"
+                        data-id="{{ voter.id }}">
+                  <i data-lucide="pencil" class="h-3.5 w-3.5 text-slate-400"></i>
+                  <span>Edit</span>
+                </button>
+                <button type="button"
+                        class="delete inline-flex items-center gap-1.5 rounded-lg border border-red-200/80 bg-red-50/70 px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#DC2626] hover:text-white"
+                        data-id="{{ voter.id }}">
+                  <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                  <span>Delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="px-6 py-12 text-center">
+              <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                <i data-lucide="users" class="h-5 w-5"></i>
+              </div>
+              <p class="mt-3 text-sm font-semibold text-slate-800">No voters registered yet</p>
+              <p class="mt-1 text-xs text-slate-500">Add a voter manually or allow students to self-register.</p>
+            </td>
+          </tr>
+          {% endfor %}
+          <tr data-empty-filter class="hidden">
+            <td colspan="6" class="px-6 py-8 text-center text-xs text-slate-500">
+              No voters match your search query.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 {% endblock content %}
 
 {% block modal %}
-<div class="modal fade" id="addnew">
-  <div class="modal-dialog">
-      <div class="modal-content">
-          <div class="modal-header">
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span></button>
-            <h4 class="modal-title"><b>Add New Voter</b></h4>
+  <!-- Add New Voter Modal -->
+  <div id="addnew"
+       class="ovs-modal fixed inset-0 z-50 hidden items-center justify-center p-4"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="addnew-voter-heading">
+    <div data-modal-backdrop class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col rounded-[12px] border border-[#E2E8F0] bg-white shadow-2xl">
+      <div class="flex shrink-0 items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-200/80">
+            <i data-lucide="user-plus" class="h-4 w-4"></i>
+          </span>
+          <h3 id="addnew-voter-heading" class="font-display text-sm font-bold text-slate-900">Add New Voter</h3>
+        </div>
+        <button type="button" data-modal-close class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <form class="ovs-form flex min-h-0 flex-1 flex-col" method="POST" enctype="multipart/form-data" action="{% url 'adminViewVoters' %}">
+        {% csrf_token %}
+        <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+          {% for field in form1 %}
+          <div>
+            {{ field.errors }}
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<p class="mt-1 text-[11px] text-slate-500">{{ field.help_text }}</p>{% endif %}
           </div>
-          <div class="modal-body">
-            <form class="form-horizontal" method="POST" enctype="multipart/form-data" action="{% url 'adminViewVoters' %}">
-              {% csrf_token %}
+          {% endfor %}
 
-             
-              <div class="modal-body">
-                  {% for field in form1  %}
-                  <div class="form-group has-feedback">
-                      <span class="text-danger">{{field.errors}}</span>
-                      {{field.label_tag}}
-                      {{field}}
-                      {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
-                  </div>
-                  {% endfor %}
-
-                  {% for field in form2  %}
-                  <div class="form-group has-feedback">
-                      <span class="text-danger">{{field.errors}}</span>
-                      {{field.label_tag}}
-                      {{field}}
-                      {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
-                  </div>
-                  {% endfor %}
-
+          {% for field in form2 %}
+          <div>
+            {{ field.errors }}
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<p class="mt-1 text-[11px] text-slate-500">{{ field.help_text }}</p>{% endif %}
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-danger btn-flat pull-left" data-dismiss="modal"><i class="fa fa-close"></i> Close</button>
-            <button type="submit" class="btn btn-success btn-flat" name="add"><i class="fa fa-save"></i> Save</button>
-          </div></form></div></div></div></div>
+          {% endfor %}
+        </div>
+        <div class="flex shrink-0 items-center justify-end gap-2.5 rounded-b-[12px] border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+          <button type="button" data-modal-close class="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" name="add" class="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800">
+            <i data-lucide="check" class="h-3.5 w-3.5 text-[#EAB308]"></i>
+            Save Voter
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-<!-- Edit -->
-<div class="modal fade" id="edit">
-  <div class="modal-dialog">
-      <div class="modal-content">
-          <div class="modal-header">
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span></button>
-            <h4 class="modal-title"><b>Edit Voter</b></h4>
-          </div>
-          <div class="modal-body">
-            <form class="form-horizontal" method="POST" action="{% url 'updateVoter' %}">
-              {% csrf_token %}
-              <input type="hidden" class="id" name="id">
-              <div class="form-group">
-                  <label for="edit_firstname" class="col-sm-3 control-label">Firstname</label>
+  <!-- Edit Voter Modal -->
+  <div id="edit"
+       class="ovs-modal fixed inset-0 z-50 hidden items-center justify-center p-4"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="edit-voter-heading">
+    <div data-modal-backdrop class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full max-w-md rounded-[12px] border border-[#E2E8F0] bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 ring-1 ring-slate-200/80">
+            <i data-lucide="pencil" class="h-4 w-4"></i>
+          </span>
+          <h3 id="edit-voter-heading" class="font-display text-sm font-bold text-slate-900">Edit Voter</h3>
+        </div>
+        <button type="button" data-modal-close class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
 
-                  <div class="col-sm-9">
-                    <input type="text" class="form-control" id="edit_firstname" name="first_name">
-                  </div>
-              </div>
-              <div class="form-group">
-                  <label for="edit_lastname" class="col-sm-3 control-label">Lastname</label>
-
-                  <div class="col-sm-9">
-                    <input type="text" class="form-control" id="edit_lastname" name="last_name">
-                  </div>
-              </div>
-              <div class="form-group">
-                <label for="edit_email" class="col-sm-3 control-label">Email</label>
-
-                <div class="col-sm-9">
-                  <input type="email" class="form-control" id="edit_email" name="email">
-                </div>
+      <form class="ovs-form" method="POST" action="{% url 'updateVoter' %}">
+        {% csrf_token %}
+        <input type="hidden" class="id" name="id">
+        <div class="space-y-4 px-6 py-5">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="edit_firstname">First Name</label>
+              <input type="text" class="form-control" id="edit_firstname" name="first_name" required>
             </div>
-            <div class="form-group">
-              <label for="edit_phone" class="col-sm-3 control-label">Phone</label>
-
-              <div class="col-sm-9">
-                <input type="text" class="form-control" id="edit_phone" name="phone">
-              </div>
-          </div> 
-
-
+            <div>
+              <label for="edit_lastname">Last Name</label>
+              <input type="text" class="form-control" id="edit_lastname" name="last_name" required>
+            </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-danger btn-flat pull-left" data-dismiss="modal"><i class="fa fa-close"></i> Close</button>
-            <button type="submit" class="btn btn-success btn-flat" name="edit"><i class="fa fa-check-square-o"></i> Update</button>
-            </form>
+          <div>
+            <label for="edit_email">Email Address</label>
+            <input type="email" class="form-control" id="edit_email" name="email" required>
           </div>
-      </div>
+          <div>
+            <label for="edit_phone">Phone Number</label>
+            <input type="text" class="form-control tabular-nums" id="edit_phone" name="phone" required>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 rounded-b-[12px] border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+          <button type="button" data-modal-close class="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" name="edit" class="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800">
+            <i data-lucide="check" class="h-3.5 w-3.5 text-[#EAB308]"></i>
+            Update Voter
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
 
-<!-- Delete -->
-<div class="modal fade" id="delete">
-  <div class="modal-dialog">
-      <div class="modal-content">
-          <div class="modal-header">
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span></button>
-            <h4 class="modal-title"><b>Deleting...</b></h4>
-          </div>
-          <div class="modal-body">
-            <form class="form-horizontal" method="POST" action="{% url 'deleteVoter' %}">
-              <input type="hidden" class="id" name="id">
-              {% csrf_token %}
-              <div class="text-center">
-                  <p>DELETE VOTER</p>
-                  <h2 class="bold fullname"></h2>
-              </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-default btn-flat pull-left" data-dismiss="modal"><i class="fa fa-close"></i> Close</button>
-            <button type="submit" class="btn btn-danger btn-flat" name="delete"><i class="fa fa-trash"></i> Delete</button>
-            </form>
-          </div>
+  <!-- Delete Voter Modal -->
+  <div id="delete"
+       class="ovs-modal fixed inset-0 z-50 hidden items-center justify-center p-4"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="delete-voter-heading">
+    <div data-modal-backdrop class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full max-w-md rounded-[12px] border border-[#E2E8F0] bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-[#DC2626] ring-1 ring-red-200/80">
+            <i data-lucide="trash-2" class="h-4 w-4"></i>
+          </span>
+          <h3 id="delete-voter-heading" class="font-display text-sm font-bold text-slate-900">Delete Voter</h3>
+        </div>
+        <button type="button" data-modal-close class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
       </div>
+      <form method="POST" action="{% url 'deleteVoter' %}">
+        {% csrf_token %}
+        <input type="hidden" class="id" name="id">
+        <div class="px-6 py-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Confirm Removal</p>
+          <p class="fullname mt-1.5 font-display text-lg font-bold text-slate-900"></p>
+          <p class="mt-1.5 text-xs text-slate-500">This removes the voter account and any associated votes from the election.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 rounded-b-[12px] border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+          <button type="button" data-modal-close class="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" name="delete" class="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-red-700">
+            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+            Delete Voter
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
-
 {% endblock modal %}
 
-
-
 {% block custom_js %}
-  
 <script>
-  $(function() {
-      $(document).on('click', '.edit', function(e) {
-          e.preventDefault();
-          $('#edit').modal('show');
-          var id = $(this).data('id');
-          getRow(id);
-      });
-
-      $(document).on('click', '.delete', function(e) {
-          e.preventDefault();
-          $('#delete').modal('show');
-          var id = $(this).data('id');
-          getRow(id);
-      });
-
-
-  });
-
-  function getRow(id) {
-      $.ajax({
-          type: 'GET',
-          url: '{% url "viewVoter" %}',
-          data: {
-              id: id
-          },
-          dataType: 'json',
-          success: function(response) {
-              $('.id').val(response.id);
-              $('#edit_firstname').val(response.first_name);
-              $('#edit_lastname').val(response.last_name);
-              $('#edit_phone').val(response.phone);
-              $('#edit_email').val(response.email);
-              $('.fullname').html(response.first_name + ' ' + response.last_name);
+  (function () {
+    function loadVoter(id) {
+      fetch('{% url "viewVoter" %}?id=' + encodeURIComponent(id))
+        .then(function (res) { return res.json(); })
+        .then(function (response) {
+          if (response.code !== 200) {
+            window.OVSToast.show('Could not load voter details.', 'error');
+            return;
           }
-      });
-  }
-  </script>
+          document.querySelectorAll('.id').forEach(function (el) { el.value = response.id; });
+          const first = document.getElementById('edit_firstname');
+          const last = document.getElementById('edit_lastname');
+          const phone = document.getElementById('edit_phone');
+          const email = document.getElementById('edit_email');
+          if (first) first.value = response.first_name || '';
+          if (last) last.value = response.last_name || '';
+          if (phone) phone.value = response.phone || '';
+          if (email) email.value = response.email || '';
+          document.querySelectorAll('.fullname').forEach(function (el) {
+            el.textContent = (response.first_name || '') + ' ' + (response.last_name || '');
+          });
+        })
+        .catch(function () {
+          window.OVSToast.show('Network error loading voter record.', 'error');
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+      const editBtn = event.target.closest('.edit');
+      if (editBtn) {
+        event.preventDefault();
+        loadVoter(editBtn.dataset.id);
+        window.OVSModal.open('edit');
+        return;
+      }
+
+      const deleteBtn = event.target.closest('.delete');
+      if (deleteBtn) {
+        event.preventDefault();
+        loadVoter(deleteBtn.dataset.id);
+        window.OVSModal.open('delete');
+      }
+    });
+  })();
+</script>
 {% endblock custom_js %}
-  

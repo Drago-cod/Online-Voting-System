@@ -1,104 +1,85 @@
 {% extends "voting/base.html" %}
 {% load static %}
+
+{% block auth_title %}Voter Registration{% endblock auth_title %}
+
 {% block content %}
-
-    <div class="login-box">
-        <div class="login-logo">
-            <img class="brand-logo" src="{% static 'images/brand-logo.jpeg' %}" alt="The Electoral Commission logo">
-            <b> Voting System</b>
-            <span class="brand-caption">THE ELECTORAL COMMISSION</span>
-        </div>
-
-        <div class="login-box-body">
-            <!-- <p class="login-box-msg">Register an account</p> -->
-    <form action="{% url 'account_register' %}" method="POST" enctype="multipart/form-data">
-                {% csrf_token %}
-
-             
-                <div class="modal-body">
-                    {% for field in form1  %}
-                    <div class="form-group has-feedback">
-                        <span class="text-danger">{{field.errors}}</span>
-                        {{field.label_tag}}
-                        {{field}}
-                        {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
-                    </div>
-                    {% endfor %}
-
-                    {% for field in form2  %}
-                    <div class="form-group has-feedback">
-                        <span class="text-danger">{{field.errors}}</span>
-                        {{field.label_tag}}
-                        {{field}}
-                        {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
-                    </div>
-                    {% endfor %}
-
-
-               
-
-                    <p class="help-block">Your documents are stored privately and can only be reviewed by election administrators.</p>
-                    <div class="row">
-                        <div class="col-xs-6">
-                            <button type="submit" class="btn btn-primary btn-block btn-flat" name="login"><i
-                                    class="fa fa-user-plus"></i> Register</button>
-                        </div>
-                        <div class="pull-right col-xs-6">
-                            <a  class="btn btn-success btn-block btn-flat" href="{% url 'account_login' %}"><i class="fa fa-sign-in"></i> Log In</a>
-                        </div>
-                    </div> 
-                </div>
-        </div>
-        </form>
-        </div>
-            </div>
-
-    <!-- Modal -->
-    <div class="modal fade" id="register" tabindex="-1" role="dialog" aria-labelledby="register" aria-hidden="true">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                <form action="{% url 'account_register' %}" method="POST" enctype="multipart/form-data">
-                    {% csrf_token %}
-
-                    <div class="modal-header">
-                        <p class="modal-title" id="register">Create New Account <span class="float-right">
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
-                        </span></p>
-                       
-                    </div>
-                    <div class="modal-body">
-                        {% for field in form1  %}
-                        <div class="form-group has-feedback">
-                            {{field.errors}}
-                            {{field.label_tag}}
-                            {{field}}
-                            {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
-                        </div>
-                        {% endfor %}
-
-                        {% for field in form2  %}
-                        <div class="form-group has-feedback">
-                            {{field.errors}}
-                            {{field.label_tag}}
-                            {{field}}
-                            {% if field.help_text %}<p class="help-block">{{ field.help_text }}</p>{% endif %}
-                        </div>
-                        {% endfor %}
-
-
-                   
-
-                    </div>
-                    <div class="modal-footer">
-                        <button type="none" class="btn btn-danger" data-dismiss="modal">Close</button>
-                        <button type="submit" name="reg"
-                            onclick="return confirm('Are you sure the details provided are correct?\nYou will NOT be allowed to make modifications.')"
-                            class="btn btn-success">Save</button>
-                    </div>
-            </div>
-            </form>
-        </div>
+<div class="w-full max-w-xl">
+  <!-- Brand Header -->
+  <div class="mb-7 flex flex-col items-center text-center">
+    <div class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-card ring-2 ring-[#EAB308]/60">
+      <img src="{% static 'images/brand-logo.jpeg' %}"
+           alt="The Electoral Commission logo"
+           class="h-full w-full rounded-xl object-contain"
+           onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex');">
+      <span class="hidden h-full w-full items-center justify-center rounded-xl bg-[#111827] text-[#EAB308]">
+        <i data-lucide="shield-check" class="h-6 w-6"></i>
+      </span>
     </div>
-{% endblock content %} 
+    <h1 class="mt-3.5 font-display text-2xl font-bold tracking-tight text-slate-900">Voter Registration</h1>
+    <p class="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700">The Electoral Commission</p>
+  </div>
+
+  <!-- Registration Card -->
+  <div class="overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-white shadow-auth">
+    <div class="border-b border-slate-100 px-6 py-5">
+      <h2 class="font-display text-base font-bold text-slate-900">Create your student voter profile</h2>
+      <p class="mt-0.5 text-xs text-slate-500">Complete your account details and upload current eligibility documents for review.</p>
+    </div>
+
+    <form class="ovs-form px-6 py-6" action="{% url 'account_register' %}" method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <!-- Account Details -->
+      <div>
+        <p class="mb-3.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Account Information</p>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {% for field in form1 %}
+          <div class="{% if field.name == 'email' or field.name == 'password' %}sm:col-span-2{% endif %}">
+            {{ field.errors }}
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<p class="mt-1 text-[11px] text-slate-500">{{ field.help_text }}</p>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Verification Documents -->
+      <div class="mt-6 border-t border-slate-100 pt-6">
+        <p class="mb-3.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Phone &amp; Student Eligibility Documents</p>
+        <div class="space-y-4">
+          {% for field in form2 %}
+          <div>
+            {{ field.errors }}
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<p class="mt-1 text-[11px] text-slate-500">{{ field.help_text }}</p>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Privacy Notice -->
+      <div class="mt-5 flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-slate-50/80 px-3.5 py-3 text-xs text-slate-600">
+        <i data-lucide="shield" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600"></i>
+        <p>Your documents are stored privately and can only be reviewed by election administrators.</p>
+      </div>
+
+      <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+        <button type="submit"
+                name="login"
+                class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#111827] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#EAB308] focus:ring-offset-2">
+          <i data-lucide="user-plus" class="h-4 w-4 text-[#EAB308]"></i>
+          <span>Register</span>
+        </button>
+        <a href="{% url 'account_login' %}"
+           class="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900">
+          <i data-lucide="log-in" class="h-4 w-4 text-slate-400"></i>
+          <span>Log In</span>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

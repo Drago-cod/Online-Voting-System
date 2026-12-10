@@ -1,46 +1,224 @@
-{% load static %}
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <title>{{ title }}</title>
-  <link rel="stylesheet" href="{% static 'bower_components/bootstrap/dist/css/bootstrap.min.css' %}"">
+  <meta charset="utf-8">
+  <title>{{ title|default:"Election Results" }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm;
+    }
 
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0F172A;
+      margin: 0;
+      padding: 0;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .report-header {
+      border-bottom: 2px solid #111827;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+
+    .brand-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #B45309;
+      margin-bottom: 4px;
+    }
+
+    .report-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #111827;
+      margin: 0;
+    }
+
+    .report-meta {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #64748B;
+    }
+
+    .accent-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #111827 0%, #EAB308 60%, #DC2626 100%);
+      margin-bottom: 18px;
+      border-radius: 2px;
+    }
+
+    .summary-grid {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 8px 0;
+      margin: 0 -8px 22px -8px;
+    }
+
+    .summary-card {
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      background: #F8FAFC;
+      padding: 10px 14px;
+      width: 33.33%;
+    }
+
+    .summary-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #64748B;
+      font-weight: 600;
+    }
+
+    .summary-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: #111827;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .position-block {
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      overflow: hidden;
+      page-break-inside: avoid;
+    }
+
+    .position-header {
+      background: #111827;
+      color: #FFFFFF;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .position-sub {
+      float: right;
+      font-size: 11px;
+      font-weight: 500;
+      color: #FDE047;
+    }
+
+    table.tally-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    table.tally-table th {
+      background: #F8FAFC;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      text-align: left;
+      padding: 8px 14px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+
+    table.tally-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 12px;
+      color: #0F172A;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .winner-row {
+      background: #FFFBEB;
+      border-top: 1px solid #FDE68A;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #92400E;
+    }
+
+    .report-footer {
+      margin-top: 24px;
+      padding-top: 10px;
+      border-top: 1px solid #E2E8F0;
+      font-size: 10px;
+      color: #94A3B8;
+      text-align: center;
+    }
+  </style>
 </head>
 <body>
-  
-  <div style="margin-top: -50px;" class="text-center font-weight-bold h1">
-  {{ title }} Result
+  <div class="accent-bar"></div>
+  <div class="report-header">
+    <div class="brand-tag">The Electoral Commission &middot; Official Election Tally</div>
+    <h1 class="report-title">{{ title|default:"University Election" }} — Results Report</h1>
+    <div class="report-meta">
+      Generated on {{ generated_at|date:"F d, Y · H:i" }} UTC
+    </div>
   </div>
-  <table id="example1" class="">
-{% for key, value in positions.items  %} {# Loop 1 #}
-<table id="example1" class="text-center table table-bordered">
-<tr>
-  <th style="background-color: aqua;" class="text-center" colspan="3">{{ key }} | Maximum Number Of Winners : {{ value.max_vote }}</th>
-  </tr>
-  <tr>
-  <th class="text-center" style="width: 5%;">#</th>
-  <th class="text-center" style="width: 60%;">Candidate Name </th>
-  <th class="text-center" style="width: 35%;">Total Votes Recorded</th>
-</tr>
-{% for data  in value.candidate_data %} {# Loop 2 #}
-  <tr>
-    <td>{{ forloop.counter }}</td>
-    <td>{{ data.name }}</td>
-    <td>{{ data.votes }}</td>
-  </tr>
-  {% empty %}
-  <tr>
-    <td colspan="3">No Candidates Vying For This Position</td>
-  </tr>
-{% endfor %} {# Please Close Loop 2  #}
 
-<tr>
-  <th class="text-center" colspan="3"> {{ value.winner|safe }} </th>
-  </tr>
-  </table>
-{% endfor %} {# Please Close Loop 1  #}
-
-</tbody>
+  <table class="summary-grid">
+    <tr>
+      <td class="summary-card">
+        <div class="summary-label">Registered Voters</div>
+        <div class="summary-value">{{ total_voters|default:0 }}</div>
+      </td>
+      <td class="summary-card">
+        <div class="summary-label">Voters Voted</div>
+        <div class="summary-value">{{ voted_voters|default:0 }}</div>
+      </td>
+      <td class="summary-card">
+        <div class="summary-label">Total Votes Cast</div>
+        <div class="summary-value">{{ total_votes_cast|default:0 }}</div>
+      </td>
+    </tr>
   </table>
 
+  {% for key, value in positions.items %}
+  <div class="position-block">
+    <div class="position-header">
+      {{ key }}
+      <span class="position-sub">Max Winners: {{ value.max_vote }} &middot; {{ value.total_votes }} votes</span>
+    </div>
+    <table class="tally-table">
+      <thead>
+        <tr>
+          <th style="width: 10%;">#</th>
+          <th style="width: 60%;">Candidate Name</th>
+          <th style="width: 30%; text-align: right;">Votes Recorded</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for data in value.candidate_data %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ data.name }}</td>
+          <td class="num">{{ data.votes }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="3" style="text-align: center; color: #64748B;">No candidates vying for this position.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="winner-row">
+      {{ value.winner|safe }}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="report-footer">
+    Online Voting System &middot; Official Certified Tally Summary
+  </div>
 </body>
 </html>
