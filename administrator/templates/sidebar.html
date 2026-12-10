@@ -2,245 +2,250 @@
 {% with current_url=request.resolver_match.url_name %}
 <aside id="sidebar"
        aria-label="Primary Navigation"
-       class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col bg-[#121214] text-zinc-400 transition-transform duration-200 ease-out lg:static lg:translate-x-0 lg:shrink-0">
+       class="fixed inset-y-0 left-0 z-50 flex -translate-x-full flex-col bg-[#121214] text-zinc-400 lg:static lg:translate-x-0 lg:shrink-0">
 
-  <!-- Brand Header (Quantro Emblem Style) -->
-  <div class="sidebar-brand-row flex h-[70px] shrink-0 items-center justify-between gap-3 px-5">
+  <!-- Continuous Slim Elevated Icon Rail Backdrop (Left Column) -->
+  <div class="sidebar-icon-rail-bg" aria-hidden="true"></div>
+
+  <!-- Brand Header Row (Aligned with 70px Dark Topbar) -->
+  <div class="relative z-10 flex h-[70px] shrink-0 items-center">
+    <!-- Left Rail Top Emblem -->
     <a href="{% if request.user.user_type == '1' %}{% url 'adminDashboard' %}{% else %}{% url 'voterDashboard' %}{% endif %}"
-       class="group flex min-w-0 items-center gap-3">
-      <div class="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#F97316] via-[#F59E0B] to-[#FACC15] p-0.5 shadow-sm">
-        <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-[10px] bg-[#121214]/15">
-          <img src="{% static 'images/brand-logo.jpeg' %}"
-               alt="Voting System Emblem"
-               class="h-full w-full rounded-[10px] object-cover"
-               onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex');">
-          <span class="hidden h-full w-full items-center justify-center text-white">
-            <i data-lucide="bar-chart-2" class="h-5 w-5"></i>
-          </span>
-        </div>
-      </div>
-      <div class="sidebar-brand-text min-w-0">
-        <p class="truncate font-display text-[17px] font-bold tracking-tight text-white">VoteSphere</p>
-        <p class="truncate text-[11px] font-medium text-zinc-500">{{ TITLE|default:"University Election" }}</p>
-      </div>
+       title="VoteSphere Home"
+       class="ml-[10px] flex h-[48px] w-[48px] shrink-0 items-center justify-center">
+      <span class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F97316] via-[#F59E0B] to-[#FACC15] p-0.5 shadow-sm">
+        <img src="{% static 'images/brand-logo.jpeg' %}"
+             alt="Voting System Emblem"
+             class="h-full w-full rounded-full object-cover"
+             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex');">
+        <span class="hidden h-full w-full items-center justify-center rounded-full bg-[#121214] text-[#FBBF24]">
+          <i data-lucide="shield-check" class="h-4 w-4"></i>
+        </span>
+      </span>
     </a>
-    <button id="mobile-close-sidebar"
-            type="button"
-            class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white lg:hidden"
-            aria-label="Close sidebar">
-      <i data-lucide="x" class="h-4 w-4"></i>
-    </button>
+
+    <!-- Right Column Brand Wordmark -->
+    <div class="sidebar-brand-label-col flex min-w-0 flex-1 items-center justify-between pl-4 pr-3">
+      <a href="{% if request.user.user_type == '1' %}{% url 'adminDashboard' %}{% else %}{% url 'voterDashboard' %}{% endif %}"
+         class="min-w-0">
+        <p class="truncate font-display text-[17px] font-bold tracking-tight text-white">VoteSphere</p>
+        <p class="truncate text-[10px] font-medium text-zinc-500">{{ TITLE|default:"University Election" }}</p>
+      </a>
+      <button id="mobile-close-sidebar"
+              type="button"
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white lg:hidden"
+              aria-label="Close sidebar">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+    </div>
   </div>
 
-  <!-- Navigation Links -->
-  <nav class="sidebar-scroll flex-1 space-y-5 overflow-y-auto px-3.5 py-2">
-    {% if request.user.user_type == '1' %}
-    <!-- Reports -->
-    <div>
-      <p class="sidebar-section-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">Reports</p>
-      <div class="sidebar-section-divider mx-auto mb-2 hidden h-px w-6 bg-white/10"></div>
-      <ul class="space-y-1">
-        <li>
-          <a href="{% url 'adminDashboard' %}"
-             title="Dashboard"
-             {% if current_url == 'adminDashboard' %}aria-current="page"{% endif %}
-             class="sidebar-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all {% if current_url == 'adminDashboard' %}bg-[#242429] text-[#FBBF24] shadow-sm{% else %}text-zinc-400 hover:bg-white/[0.05] hover:text-white{% endif %}">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors {% if current_url == 'adminDashboard' %}bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-white shadow-sm{% else %}text-zinc-400{% endif %}">
-              <i data-lucide="home" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Dashboard</span>
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'viewVotes' %}"
-             title="Votes"
-             {% if current_url == 'viewVotes' %}aria-current="page"{% endif %}
-             class="sidebar-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all {% if current_url == 'viewVotes' %}bg-[#242429] text-[#FBBF24] shadow-sm{% else %}text-zinc-400 hover:bg-white/[0.05] hover:text-white{% endif %}">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors {% if current_url == 'viewVotes' %}bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-white shadow-sm{% else %}text-zinc-400{% endif %}">
-              <i data-lucide="bar-chart-3" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Votes</span>
-          </a>
-        </li>
-      </ul>
-    </div>
+  <!-- Interactive Navigation Track (Houses Both Gliding Indicators) -->
+  <nav id="sidebar-nav"
+       class="sidebar-scroll relative z-10 flex-1 overflow-y-auto overflow-x-hidden py-5">
 
-    <!-- Manage -->
-    <div>
-      <p class="sidebar-section-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">Manage</p>
-      <div class="sidebar-section-divider mx-auto mb-2 hidden h-px w-6 bg-white/10"></div>
-      <ul class="space-y-1">
-        <li>
-          <a href="{% url 'adminViewVoters' %}"
-             title="Voters"
-             {% if current_url == 'adminViewVoters' %}aria-current="page"{% endif %}
-             class="sidebar-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all {% if current_url == 'adminViewVoters' %}bg-[#242429] text-[#FBBF24] shadow-sm{% else %}text-zinc-400 hover:bg-white/[0.05] hover:text-white{% endif %}">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors {% if current_url == 'adminViewVoters' %}bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-white shadow-sm{% else %}text-zinc-400{% endif %}">
-              <i data-lucide="users" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Voters</span>
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'studentVerifications' %}"
-             title="Student Verification"
-             {% if current_url == 'studentVerifications' %}aria-current="page"{% endif %}
-             class="sidebar-nav-link flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all {% if current_url == 'studentVerifications' %}bg-[#242429] text-[#FBBF24] shadow-sm{% else %}text-zinc-400 hover:bg-white/[0.05] hover:text-white{% endif %}">
-            <span class="flex min-w-0 items-center gap-3">
-              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors {% if current_url == 'studentVerifications' %}bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-white shadow-sm{% else %}text-zinc-400{% endif %}">
-                <i data-lucide="badge-check" class="h-4 w-4"></i>
-              </span>
-              <span class="sidebar-label truncate">Verifications</span>
-            </span>
+    <!-- Gliding Gold Accent Bar on Left Slim Icon Rail -->
+    <div id="sidebar-rail-bar" aria-hidden="true"></div>
+
+    <!-- Gliding White Liquid Concave-Corner Active Tab Cutout -->
+    <div id="sidebar-cutout-pill" aria-hidden="true"></div>
+
+    <ul id="sidebar-nav-list" class="relative space-y-1">
+      {% if request.user.user_type == '1' %}
+      <li>
+        <a href="{% url 'adminDashboard' %}"
+           title="Dashboard"
+           data-nav-item
+           {% if current_url == 'adminDashboard' %}data-nav-active="true" aria-current="page"{% endif %}
+           class="sidebar-nav-item {% if current_url == 'adminDashboard' %}is-highlighted{% endif %}">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="layout-grid" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Dashboard</span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a href="{% url 'viewVotes' %}"
+           title="Votes"
+           data-nav-item
+           {% if current_url == 'viewVotes' %}data-nav-active="true" aria-current="page"{% endif %}
+           class="sidebar-nav-item {% if current_url == 'viewVotes' %}is-highlighted{% endif %}">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="bar-chart-3" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Votes</span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a href="{% url 'adminViewVoters' %}"
+           title="Voters"
+           data-nav-item
+           {% if current_url == 'adminViewVoters' %}data-nav-active="true" aria-current="page"{% endif %}
+           class="sidebar-nav-item {% if current_url == 'adminViewVoters' %}is-highlighted{% endif %}">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="users" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Voters</span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a href="{% url 'studentVerifications' %}"
+           title="Verifications"
+           data-nav-item
+           {% if current_url == 'studentVerifications' %}data-nav-active="true" aria-current="page"{% endif %}
+           class="sidebar-nav-item {% if current_url == 'studentVerifications' %}is-highlighted{% endif %}">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="badge-check" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Verifications</span>
             {% if pending_verifications_count > 0 %}
-            <span class="sidebar-badge inline-flex items-center justify-center rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[11px] font-semibold text-[#FBBF24] tabular-nums">
+            <span class="sidebar-badge inline-flex shrink-0 items-center justify-center rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[10px] font-bold text-[#FBBF24] tabular-nums transition-colors">
               {{ pending_verifications_count }}
             </span>
             {% endif %}
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'viewPositions' %}"
-             title="Positions"
-             {% if current_url == 'viewPositions' %}aria-current="page"{% endif %}
-             class="sidebar-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all {% if current_url == 'viewPositions' %}bg-[#242429] text-[#FBBF24] shadow-sm{% else %}text-zinc-400 hover:bg-white/[0.05] hover:text-white{% endif %}">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors {% if current_url == 'viewPositions' %}bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-white shadow-sm{% else %}text-zinc-400{% endif %}">
-              <i data-lucide="layers" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Positions</span>
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'viewCandidates' %}"
-             title="Candidates"
-             {% if current_url == 'viewCandidates' %}aria-current="page"{% endif %}
-             class="sidebar-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all {% if current_url == 'viewCandidates' %}bg-[#242429] text-[#FBBF24] shadow-sm{% else %}text-zinc-400 hover:bg-white/[0.05] hover:text-white{% endif %}">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors {% if current_url == 'viewCandidates' %}bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-white shadow-sm{% else %}text-zinc-400{% endif %}">
-              <i data-lucide="user-check" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Candidates</span>
-          </a>
-        </li>
-      </ul>
-    </div>
+          </span>
+        </a>
+      </li>
 
-    <!-- Settings -->
-    <div>
-      <p class="sidebar-section-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">Settings</p>
-      <div class="sidebar-section-divider mx-auto mb-2 hidden h-px w-6 bg-white/10"></div>
-      <ul class="space-y-1">
-        <li>
-          <a href="{% url 'ballot_position' %}"
-             title="Ballot Position"
-             {% if current_url == 'ballot_position' %}aria-current="page"{% endif %}
-             class="sidebar-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all {% if current_url == 'ballot_position' %}bg-[#242429] text-[#FBBF24] shadow-sm{% else %}text-zinc-400 hover:bg-white/[0.05] hover:text-white{% endif %}">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors {% if current_url == 'ballot_position' %}bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-white shadow-sm{% else %}text-zinc-400{% endif %}">
-              <i data-lucide="sliders-horizontal" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Ballot Position</span>
-          </a>
-        </li>
-        <li>
-          <button type="button"
-                  data-modal-open="timer-modal"
-                  title="Poll Timer"
-                  class="sidebar-nav-link flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-zinc-400 transition-all hover:bg-white/[0.05] hover:text-white">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400">
-              <i data-lucide="timer" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Poll Timer</span>
-          </button>
-        </li>
-        <li>
-          <button type="button"
-                  data-modal-open="config"
-                  title="Election Title"
-                  class="sidebar-nav-link flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-zinc-400 transition-all hover:bg-white/[0.05] hover:text-white">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400">
-              <i data-lucide="settings" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Election Title</span>
-          </button>
-        </li>
-      </ul>
-    </div>
-    {% else %}
-    <!-- Voter Navigation -->
-    <div>
-      <p class="sidebar-section-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">Voter Portal</p>
-      <div class="sidebar-section-divider mx-auto mb-2 hidden h-px w-6 bg-white/10"></div>
-      <ul class="space-y-1">
-        <li>
-          <a href="{% url 'voterDashboard' %}"
-             title="My Status"
-             {% if current_url == 'voterDashboard' %}aria-current="page"{% endif %}
-             class="sidebar-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all {% if current_url == 'voterDashboard' %}bg-[#242429] text-[#FBBF24] shadow-sm{% else %}text-zinc-400 hover:bg-white/[0.05] hover:text-white{% endif %}">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {% if current_url == 'voterDashboard' %}bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-white{% else %}text-zinc-400{% endif %}">
-              <i data-lucide="shield-check" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">My Status</span>
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'show_ballot' %}"
-             title="Official Ballot"
-             {% if current_url == 'show_ballot' %}aria-current="page"{% endif %}
-             class="sidebar-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all {% if current_url == 'show_ballot' %}bg-[#242429] text-[#FBBF24] shadow-sm{% else %}text-zinc-400 hover:bg-white/[0.05] hover:text-white{% endif %}">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {% if current_url == 'show_ballot' %}bg-gradient-to-br from-[#F97316] to-[#F59E0B] text-white{% else %}text-zinc-400{% endif %}">
-              <i data-lucide="vote" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Official Ballot</span>
-          </a>
-        </li>
-      </ul>
+      <li>
+        <a href="{% url 'viewPositions' %}"
+           title="Positions"
+           data-nav-item
+           {% if current_url == 'viewPositions' %}data-nav-active="true" aria-current="page"{% endif %}
+           class="sidebar-nav-item {% if current_url == 'viewPositions' %}is-highlighted{% endif %}">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="layers" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Positions</span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a href="{% url 'viewCandidates' %}"
+           title="Candidates"
+           data-nav-item
+           {% if current_url == 'viewCandidates' %}data-nav-active="true" aria-current="page"{% endif %}
+           class="sidebar-nav-item {% if current_url == 'viewCandidates' %}is-highlighted{% endif %}">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="user-check" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Candidates</span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a href="{% url 'ballot_position' %}"
+           title="Ballot Position"
+           data-nav-item
+           {% if current_url == 'ballot_position' %}data-nav-active="true" aria-current="page"{% endif %}
+           class="sidebar-nav-item {% if current_url == 'ballot_position' %}is-highlighted{% endif %}">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="sliders-horizontal" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Ballot Order</span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <button type="button"
+                data-modal-open="timer-modal"
+                data-nav-item
+                title="Poll Timer"
+                class="sidebar-nav-item text-left">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="timer" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Poll Timer</span>
+          </span>
+        </button>
+      </li>
+
+      <li>
+        <button type="button"
+                data-modal-open="config"
+                data-nav-item
+                title="Settings"
+                class="sidebar-nav-item text-left">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="settings" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Settings</span>
+          </span>
+        </button>
+      </li>
+      {% else %}
+      <li>
+        <a href="{% url 'voterDashboard' %}"
+           title="My Status"
+           data-nav-item
+           {% if current_url == 'voterDashboard' %}data-nav-active="true" aria-current="page"{% endif %}
+           class="sidebar-nav-item {% if current_url == 'voterDashboard' %}is-highlighted{% endif %}">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="shield-check" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">My Status</span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'show_ballot' %}"
+           title="Official Ballot"
+           data-nav-item
+           {% if current_url == 'show_ballot' %}data-nav-active="true" aria-current="page"{% endif %}
+           class="sidebar-nav-item {% if current_url == 'show_ballot' %}is-highlighted{% endif %}">
+          <span class="sidebar-rail-slot">
+            <i data-lucide="vote" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-label-slot">
+            <span class="truncate">Official Ballot</span>
+          </span>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <!-- Bottom Action & Clean Log Out Row (Matching Reference Footer) -->
+  <div class="relative z-10 shrink-0 pb-4 pt-2">
+    {% if request.user.user_type == '1' %}
+    <div class="sidebar-footer-label mb-3 pl-[68px] pr-4">
+      <a href="{% url 'printResult' %}"
+         class="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#F97316] via-[#F59E0B] to-[#FACC15] px-3.5 py-2 text-[11px] font-bold text-[#121214] shadow-sm transition-transform hover:scale-[1.02]">
+        <i data-lucide="file-down" class="h-3.5 w-3.5"></i>
+        <span>Export PDF</span>
+      </a>
     </div>
     {% endif %}
 
-    <!-- Exit -->
-    <div class="border-t border-white/[0.06] pt-3">
-      <ul class="space-y-1">
-        <li>
-          <a href="{% url 'account_logout' %}"
-             title="Logout"
-             class="sidebar-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-zinc-400 transition-colors hover:bg-[#DC2626]/15 hover:text-red-400">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
-              <i data-lucide="log-out" class="h-4 w-4"></i>
-            </span>
-            <span class="sidebar-label truncate">Logout</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-  </nav>
-
-  <!-- Quantro Bottom Highlight Action Card -->
-  <div class="sidebar-promo-card p-3.5">
-    <div class="rounded-2xl border border-white/[0.07] bg-gradient-to-b from-[#1E1E24] to-[#17171B] p-4">
-      <div class="mb-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-[#F59E0B]/15 text-[#FBBF24]">
-        <i data-lucide="{% if request.user.user_type == '1' %}crown{% else %}clock{% endif %}" class="h-4 w-4"></i>
-      </div>
-      {% if request.user.user_type == '1' %}
-      <p class="font-display text-sm font-bold text-white">Official Tally</p>
-      <p class="mt-1 text-[11px] leading-relaxed text-zinc-400">
-        Export certified election results and live vote counts in one click.
-      </p>
-      <a href="{% url 'printResult' %}"
-         class="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#F97316] via-[#F59E0B] to-[#FACC15] px-4 py-2 text-xs font-bold text-[#121214] shadow-sm transition-transform hover:scale-[1.02]">
-        <span>Export PDF</span>
-        <span aria-hidden="true">→</span>
-      </a>
-      {% else %}
-      <p class="font-display text-sm font-bold text-white">Your Vote Counts</p>
-      <p class="mt-1 text-[11px] leading-relaxed text-zinc-400">
-        Cast your verified digital ballot securely before polls close.
-      </p>
-      <a href="{% url 'show_ballot' %}"
-         class="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#F97316] via-[#F59E0B] to-[#FACC15] px-4 py-2 text-xs font-bold text-[#121214] shadow-sm transition-transform hover:scale-[1.02]">
-        <span>Open Ballot</span>
-        <span aria-hidden="true">→</span>
-      </a>
-      {% endif %}
-    </div>
+    <a href="{% url 'account_logout' %}"
+       title="Log Out"
+       class="sidebar-logout-row group flex h-11 items-center text-zinc-400 transition-colors hover:text-[#DC2626]">
+      <span class="ml-[10px] flex h-11 w-[48px] shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-110">
+        <i data-lucide="log-out" class="h-[18px] w-[18px]"></i>
+      </span>
+      <span class="sidebar-footer-label pl-4 text-[13px] font-semibold text-zinc-300 transition-colors group-hover:text-red-400">
+        Log Out
+      </span>
+    </a>
   </div>
 </aside>
 {% endwith %}

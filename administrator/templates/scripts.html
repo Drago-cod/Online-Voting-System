@@ -9,7 +9,91 @@
     window.OVSRefreshIcons = refreshIcons;
     refreshIcons();
 
-    // 2. Sidebar collapse (desktop) & slide-over drawer (mobile)
+    // 2. Two-Rail Liquid Cutout & Gliding Gold Rail Bar Animation
+    const sidebarNav = document.getElementById('sidebar-nav');
+    const sidebarNavList = document.getElementById('sidebar-nav-list');
+    const cutoutPill = document.getElementById('sidebar-cutout-pill');
+    const railBar = document.getElementById('sidebar-rail-bar');
+    const navItems = Array.from(document.querySelectorAll('[data-nav-item]'));
+    let activeNavItem = document.querySelector('[data-nav-active="true"]') || navItems[0] || null;
+    let currentHighlight = activeNavItem;
+
+    function moveSidebarIndicators(targetItem, instant) {
+      if (!targetItem || !sidebarNav) return;
+
+      const navRect = sidebarNav.getBoundingClientRect();
+      const itemRect = targetItem.getBoundingClientRect();
+      const itemTop = itemRect.top - navRect.top + sidebarNav.scrollTop;
+      const itemHeight = targetItem.offsetHeight || 46;
+      const barHeight = 24;
+      const barTop = itemTop + (itemHeight - barHeight) / 2;
+
+      if (instant) {
+        if (cutoutPill) cutoutPill.style.transition = 'none';
+        if (railBar) railBar.style.transition = 'none';
+      }
+
+      if (cutoutPill) {
+        cutoutPill.style.height = itemHeight + 'px';
+        cutoutPill.style.transform = 'translate3d(0, ' + itemTop + 'px, 0)';
+        cutoutPill.style.opacity = '1';
+      }
+
+      if (railBar) {
+        railBar.style.transform = 'translate3d(0, ' + barTop + 'px, 0)';
+        railBar.style.opacity = '1';
+      }
+
+      if (instant) {
+        if (cutoutPill) void cutoutPill.offsetHeight;
+        if (railBar) void railBar.offsetHeight;
+        if (cutoutPill) cutoutPill.style.transition = '';
+        if (railBar) railBar.style.transition = '';
+      }
+
+      navItems.forEach(function (el) {
+        el.classList.toggle('is-highlighted', el === targetItem);
+      });
+      currentHighlight = targetItem;
+    }
+
+    if (activeNavItem) {
+      requestAnimationFrame(function () {
+        moveSidebarIndicators(activeNavItem, true);
+      });
+    }
+
+    navItems.forEach(function (item) {
+      item.addEventListener('mouseenter', function () {
+        moveSidebarIndicators(item, false);
+      });
+      item.addEventListener('focus', function () {
+        moveSidebarIndicators(item, false);
+      });
+      item.addEventListener('click', function () {
+        if (item.tagName === 'A') {
+          activeNavItem = item;
+        }
+        moveSidebarIndicators(item, false);
+      });
+    });
+
+    if (sidebarNavList) {
+      sidebarNavList.addEventListener('mouseleave', function () {
+        if (activeNavItem) moveSidebarIndicators(activeNavItem, false);
+      });
+      sidebarNavList.addEventListener('focusout', function (event) {
+        if (!sidebarNavList.contains(event.relatedTarget) && activeNavItem) {
+          moveSidebarIndicators(activeNavItem, false);
+        }
+      });
+    }
+
+    window.addEventListener('resize', function () {
+      if (currentHighlight) moveSidebarIndicators(currentHighlight, true);
+    });
+
+    // 3. Sidebar collapse (desktop) & slide-over drawer (mobile)
     const body = document.body;
     const sidebar = document.getElementById('sidebar');
     const backdrop = document.getElementById('mobile-backdrop');
@@ -25,6 +109,9 @@
       if (!sidebar || !backdrop) return;
       sidebar.classList.remove('-translate-x-full');
       backdrop.classList.remove('hidden');
+      if (activeNavItem) {
+        setTimeout(function () { moveSidebarIndicators(activeNavItem, true); }, 30);
+      }
     }
 
     function closeMobileSidebar() {
@@ -46,6 +133,9 @@
           try {
             localStorage.setItem(STORAGE_KEY, body.classList.contains('sidebar-collapsed') ? 'true' : 'false');
           } catch (e) {}
+          if (activeNavItem) {
+            setTimeout(function () { moveSidebarIndicators(activeNavItem, true); }, 50);
+          }
         } else {
           if (sidebar && sidebar.classList.contains('-translate-x-full')) {
             openMobileSidebar();
